@@ -19,7 +19,7 @@
 
 - **Atalho nativo na aba Mídia do PS5 (`SVHB00001`):** ao iniciar, o SaveHarbor registra automaticamente um atalho na tela inicial do PS5 (aba **Mídia**) com a logo do projeto, abrindo o painel direto na TV enquanto o serviço de backup roda em segundo plano.
 - **Painel web completo na porta `9056`:** acessível pela aba Mídia no PS5 ou por qualquer celular, tablet ou computador na mesma rede em `http://<IP-do-PS5>:9056/`, com seis abas independentes (**Resumo**, **USB de backup**, **Google Drive**, **Configurações**, **Restaurar** e **Log**).
-- **Multi-idioma integrado:** seletor de idioma em **Português (Brasil)**, **English**, **Español** e **Français**. O idioma escolhido é salvo no console e aplicado também às notificações do PS5 (padrão inicial em Português do Brasil).
+- **Multi-idioma integrado (8 idiomas):** seletor de idioma em **Português (Brasil)**, **English**, **Español**, **Français**, **Deutsch**, **Italiano**, **日本語** e **简体中文**. O idioma escolhido é salvo no console e aplicado automaticamente a todas as notificações do PS5 (padrão inicial em Português do Brasil).
 - **Backup incremental inteligente:** copia apenas o que mudou para o SSD/pendrive USB selecionado (identificado por marcador `PS5SavesBackup.id`, sem risco de gravar em outro disco), adiando jogos em execução e tentando novamente assim que o jogo fecha.
 - **Snapshots diários e restauração:** mantenha até 10 snapshots diários em `<usb>/backup_daily/YYYY-MM-DD` e restaure saves de PS4/PS5 direto pelo painel.
 - **Suporte a controle (DualSense / Gamepad API) e sons opcionais** na interface.
