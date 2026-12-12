@@ -853,6 +853,33 @@ api_log(int c) {
 
 
 static void
+api_language_set(int c, const char *body) {
+  char code[16];
+  if(!form_get(body, "language", code, sizeof code) ||
+     (strcmp(code, "en") && strcmp(code, "pt-BR"))) {
+    web_message(c, "400 Bad Request", "error", "Unsupported language");
+    return;
+  }
+  if(mkdir_p(DATA_DIR)) {
+    web_message(c, "500 Internal Server Error", "error", "Could not save language");
+    return;
+  }
+  const char *tmp = LANGUAGE_FILE ".part";
+  FILE *f = fopen(tmp, "w");
+  if(!f) {
+    web_message(c, "500 Internal Server Error", "error", "Could not save language");
+    return;
+  }
+  int failed = fprintf(f, "%s\n", code) < 0;
+  if(fclose(f) || failed || rename(tmp, LANGUAGE_FILE)) {
+    unlink(tmp);
+    web_message(c, "500 Internal Server Error", "error", "Could not save language");
+    return;
+  }
+  web_message(c, "200 OK", "language", code);
+}
+
+static void
 web_handle(int c) {
   char method[16], path[1024];
   char *body;
@@ -865,6 +892,10 @@ web_handle(int c) {
     web_send(c, "200 OK", "text/html; charset=utf-8", web_index_html, web_index_html_len);
   } else if(!strcmp(method, "GET") && !strcmp(path, "/api/status")) {
     api_status(c);
+  } else if(!strcmp(method, "GET") && !strcmp(path, "/api/language")) {
+    web_message(c, "200 OK", "language", saved_language());
+  } else if(!strcmp(method, "POST") && !strcmp(path, "/api/language")) {
+    api_language_set(c, body);
   } else if(!strcmp(method, "GET") && !strcmp(path, "/api/config")) {
     api_config_get(c);
   } else if(!strcmp(method, "POST") && !strcmp(path, "/api/config")) {

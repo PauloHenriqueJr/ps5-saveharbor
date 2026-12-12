@@ -179,6 +179,61 @@ int sceNotificationSend(int user_id, bool is_logged, const char *payload);
 
 static int mkdir_p(const char *path);
 
+#ifndef DATA_DIR
+#define DATA_DIR "/data/homebrew/PS5SavesBackup"
+#endif
+#define LANGUAGE_FILE DATA_DIR "/language.txt"
+
+/* The web server commits changes by rename so notifications always read a complete value. */
+static const char *
+saved_language(void) {
+  char code[16];
+  FILE *f = fopen(LANGUAGE_FILE, "r");
+  if(!f) return "";
+  int read = fgets(code, sizeof code, f) != NULL;
+  fclose(f);
+  if(!read) return "";
+  if(!strcmp(code, "pt-BR\n")) return "pt-BR";
+  if(!strcmp(code, "en\n")) return "en";
+  return "";
+}
+
+static const char *
+notification_format(const char *fmt) {
+  if(strcmp(saved_language(), "pt-BR")) return fmt;
+  static const struct { const char *en; const char *pt; } messages[] = {
+    {"Backing up, don't unplug the USB", "Backup em andamento. Mantenha o USB conectado."},
+    {"File skipped: too large.", "Arquivo ignorado por exceder o limite de tamanho."},
+    {"Save backup paused: cleanup failed.", "Backup pausado. Falha na limpeza dos arquivos temporários."},
+    {"Game saves skipped: size limit exceeded.", "Saves ignorados por excederem o limite de tamanho."},
+    {"Game saves skipped: not enough console storage.", "Saves ignorados por falta de espaço no console."},
+    {"Game saves skipped: not enough USB space.", "Saves ignorados por falta de espaço no USB."},
+    {"Old daily snapshot removed.", "Cópia diária antiga removida."},
+    {"Daily snapshot skipped: not enough USB space.", "Cópia diária ignorada por falta de espaço no USB."},
+    {"Daily snapshot could not be saved.", "Não foi possível gravar a cópia diária."},
+    {"Daily snapshot saved.", "Cópia diária salva."},
+    {"Backup incomplete (%u failed).", "Backup incompleto (%u falhas)."},
+    {"Backup complete (%s).", "Backup concluído (%s)."},
+    {"Daily snapshots enabled (%d kept).", "Cópias diárias ativadas (%d mantidas)."},
+    {"Backup could not start: instance lock unavailable.", "Não foi possível iniciar. O serviço de backup está ocupado."},
+    {"Backup could not start: not enough memory.", "Não foi possível iniciar o backup por falta de memória."},
+    {"%s %s started (settings page unavailable).", "%s %s iniciado. Painel indisponível."},
+    {"%s %s started. Settings: %s", "%s %s iniciado. Painel: %s"},
+    {"Previous backup instance stopped.", "Instância anterior do backup encerrada."},
+    {"USB %s unavailable: backup paused.", "USB %s indisponível. Backup pausado."},
+    {"USB %s is back: backup resumed.", "USB %s reconectado. Backup retomado."},
+    {"Restore failed: %s", "Falha na restauração: %s"},
+    {"Google Drive connected.", "Google Drive conectado."},
+    {"Google Drive upload failed: %s", "Falha no envio ao Google Drive: %s"},
+    {"Uploading %u file(s) to Google Drive...", "Enviando %u arquivo(s) ao Google Drive..."},
+    {"Google Drive backup complete (%s).", "Backup no Google Drive concluído (%s)."},
+  };
+  for(size_t i = 0; i < sizeof messages / sizeof messages[0]; i++) {
+    if(!strcmp(fmt, messages[i].en)) return messages[i].pt;
+  }
+  return fmt;
+}
+
 /* Install the embedded, unmodified user artwork where ShellUI can read it.
  * No USB icon file or network service is required. Try again on a later
  * notification if installation fails. Never fall back to legacy debug popups. */
@@ -423,7 +478,7 @@ notify(const char *fmt, ...) {
   va_list ap;
   pthread_mutex_lock(&mutex);
   va_start(ap, fmt);
-  notify_v(fmt, ap);
+  notify_v(notification_format(fmt), ap);
   va_end(ap);
   pthread_mutex_unlock(&mutex);
 }

@@ -55,6 +55,13 @@ check "config read from legacy file" "has \"\$cfg\" '\"found\":true,\"interval\"
 check "404 for unknown path" "has \"\$(curl -s $URL/nope)\" 'no such page'"
 check "405-ish: POST to status rejected" "has \"\$(curl -s -X POST $URL/api/status)\" 'no such page'"
 
+locale_response=$(curl -fsS -d 'language=pt-BR' "$URL/api/language")
+check "language: Portuguese selected" "has \"\$locale_response\" 'pt-BR'"
+check "language: persisted for the console" "[ \"\$(cat '$DATA/language.txt')\" = 'pt-BR' ]"
+invalid_code=$(curl -s -o /dev/null -w '%{http_code}' -d 'language=invalid' "$URL/api/language")
+check "language: unsupported language rejected" "[ '$invalid_code' = 400 ]"
+curl -fsS -d 'language=en' "$URL/api/language" >/dev/null
+
 echo "== Scenario: saving settings migrates to the internal file and marks the USB"
 r=$(curl -s -X POST "$URL/api/config" --data-urlencode "interval=2" --data-urlencode "max_mb=1024" \
     --data-urlencode "daily=1" --data-urlencode "history_days=3" --data "ps5=on" --data-urlencode "paths=$T/src/

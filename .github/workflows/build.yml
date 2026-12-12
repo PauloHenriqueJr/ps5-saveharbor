@@ -2,7 +2,7 @@ name: Build SaveHarbor
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'codex/console-experience']
     tags: ['v*']
   workflow_dispatch:
 
@@ -38,8 +38,15 @@ jobs:
           test -n "$toolchain"
           echo "PS5_PAYLOAD_SDK=$(dirname "$(dirname "$toolchain")")" >> "$GITHUB_ENV"
       - name: Build ELF and checksum
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
         run: |
           export LLVM_CONFIG=/usr/bin/llvm-config-18
+          if [[ -n "$GDRIVE_CLIENT_ID" || -n "$GDRIVE_CLIENT_SECRET" ]]; then
+            [[ "$GDRIVE_CLIENT_ID" =~ ^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$ ]]
+            [[ "$GDRIVE_CLIENT_SECRET" =~ ^[A-Za-z0-9._-]+$ ]]
+          fi
           make
           file saveharbor.elf
           sha256sum saveharbor.elf > saveharbor.elf.sha256

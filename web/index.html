@@ -17,6 +17,9 @@
   nav { display:flex; flex-wrap:wrap; gap:4px 20px; max-width:1160px; margin:auto; padding:12px 24px; }
   nav a { color:var(--dim); text-decoration:none; padding:4px 0; font-size:14px; font-weight:650; }
   nav a:hover, nav a:focus-visible { color:var(--accent); }
+  nav a[aria-current="page"] { color:var(--accent); }
+  nav a[aria-current="page"]::after { display:block; content:""; height:2px; margin-top:4px; background:var(--accent); }
+  main section[hidden] { display:none; }
   .language { display:flex; align-items:center; gap:8px; margin:0 0 0 auto; }
   .language select { background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:6px 8px; font:inherit; }
   main { max-width:1160px; margin:0 auto; padding:16px 24px 48px; display:grid; gap:18px; }
@@ -27,8 +30,7 @@
   #driveHelp { padding:11px 14px; background:#0e1c18; border-left:3px solid var(--accent); border-radius:6px; }
   :focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
   @media (min-width:1000px) {
-    main { grid-template-columns:1fr 1fr; }
-    #status, #storage, #restore, #logsec { grid-column:1 / -1; }
+    main { grid-template-columns:minmax(0, 1fr); }
   }
   @media (max-width:520px) {
     main { padding-inline:12px; }
@@ -41,7 +43,7 @@
   .state.running { background:#153d2a; color:var(--ok); } .state.backing { background:#1a3356; color:#8ab8ff; }
   .state.waiting { background:#4a3a14; color:var(--warn); } .state.paused { background:#4a1d1d; color:var(--bad); }
   label { display:block; margin:12px 0 4px; color:var(--dim); }
-  input[type=number], textarea { width:100%; background:#0f1115; color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font:inherit; }
+  input[type=number], input[type=text], textarea { width:100%; background:#0f1115; color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font:inherit; }
   input[type=number] { max-width:220px; }
   textarea { min-height:180px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:16px; }
   .check { display:flex; align-items:center; gap:10px; margin:10px 0; }
@@ -61,9 +63,16 @@
 <header><div class="brand"><img width="48" height="48" src="data:image/png;base64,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" alt=""><div><h1>SaveHarbor</h1><span id="version"></span></div></div>
   <label class="language" for="language"><span data-pt="Idioma">Language</span>
     <select id="language"><option value="en">English</option><option value="pt-BR">Português (Brasil)</option></select>
-  </label>
+  </label><span id="languageMessage" role="status"></span>
 </header>
-<nav aria-label="Sections"><a href="#status" data-pt="Resumo">Overview</a><a href="#storage" data-pt="USB de backup">Backup USB</a><a href="#gdrive">Google Drive</a><a href="#settings" data-pt="Configurações">Settings</a><a href="#restore" data-pt="Restaurar">Restore</a><a href="#logsec">Log</a></nav>
+<nav id="navigation" aria-label="Sections">
+  <a href="#status" data-pt="Resumo">Overview</a>
+  <a href="#storage" data-pt="USB de backup">Backup USB</a>
+  <a href="#gdrive" data-pt="Google Drive">Google Drive</a>
+  <a href="#settings" data-pt="Configurações">Settings</a>
+  <a href="#restore" data-pt="Restaurar">Restore</a>
+  <a href="#logsec" data-pt="Log">Log</a>
+</nav>
 <main>
   <section id="status">
     <h2><span data-pt="Estado">Status</span></h2>
@@ -98,7 +107,7 @@
     <h2>Google Drive</h2>
     <div class="row"><span class="kv"><span data-pt="Conta">Account</span>: <b id="gdState">...</b></span></div>
     <div id="gdCode" style="display:none;margin-top:12px">
-      <p class="hint"><span data-pt="No celular ou computador, abra ">On a phone or PC open </span><b id="gdUrl" style="color:var(--fg)"></b><span data-pt=" e insira este código:"> and enter this code:</span></p>
+      <p class="hint"><span data-pt="No celular ou computador, abra ">On a phone or PC open </span><a id="gdUrl" target="_blank" rel="noopener noreferrer" style="color:var(--accent)"></a><span data-pt=" e insira este código:"> and enter this code:</span></p>
       <div style="font-size:42px;font-weight:700;letter-spacing:4px;margin:6px 0" id="gdUserCode"></div>
       <p class="hint" id="gdExpires"></p>
     </div>
@@ -108,7 +117,13 @@
       <button id="gdConnect"><span data-pt="Entrar no Google">Sign in to Google</span></button>
       <button id="gdDisconnect" class="secondary"><span data-pt="Sair da conta">Sign out</span></button>
     </div>
-    <div class="msg" id="gdMsg"></div>
+    <div id="drivePreferences" hidden>
+      <div class="check"><input type="checkbox" id="gdrive" name="gdrive" form="form"><label for="gdrive" style="margin:0" data-pt="Enviar backups ao Google Drive">Upload backups to Google Drive</label></div>
+      <label for="gdrive_folder" data-pt="Nome da pasta no Google Drive">Google Drive folder name</label>
+      <input type="text" id="gdrive_folder" name="gdrive_folder" form="form" maxlength="200">
+      <div class="actions"><button type="submit" form="form" id="saveDrive" data-pt="Salvar configuração do Drive">Save Drive settings</button></div>
+    </div>
+    <div class="msg" id="gdMsg" aria-live="polite"></div>
   </section>
 
   <section id="settings">
@@ -124,9 +139,6 @@
       <input type="number" id="daily" name="daily" min="0" max="10" required>
       <label for="history_days"><span data-pt="Dias para manter versões anteriores dos saves (0–30, 0 = desativado). As versões também são enviadas ao Google Drive.">Days to keep previous versions of game saves (0–30, 0 = off; versions are uploaded to Google Drive too)</span></label>
       <input type="number" id="history_days" name="history_days" min="0" max="30" required>
-      <div class="check"><input type="checkbox" id="gdrive" name="gdrive"><label for="gdrive" style="margin:0"><span data-pt="Enviar o backup ao Google Drive. Sem USB, o backup fica no armazenamento interno.">Upload the backup to Google Drive (works without a USB too: the backup is then kept on internal storage)</span></label></div>
-      <label for="gdrive_folder"><span data-pt="Nome da pasta no Google Drive">Google Drive folder name</span></label>
-      <input type="text" id="gdrive_folder" name="gdrive_folder" maxlength="200" style="width:100%;max-width:420px;background:#0f1115;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit">
       <label for="paths"><span data-pt="Arquivos e pastas para backup (um caminho absoluto por linha)">Files and folders to back up (one absolute path per line)</span></label>
       <textarea id="paths" name="paths" spellcheck="false"></textarea>
       <div class="actions">
@@ -212,12 +224,41 @@
     });
   }
   applyLanguage();
+  var languageChanged = false;
+  get('/api/language').then(function (result) {
+    if (!languageChanged && (result.language === 'en' || result.language === 'pt-BR')) {
+      language = result.language;
+      applyLanguage();
+    }
+  }).catch(function () {});
   $('language').addEventListener('change', function () {
+    languageChanged = true;
     language = $('language').value;
     try { localStorage.setItem('ps5savesbackup.language', language); } catch (_) {}
     applyLanguage();
+    var selected = language;
+    post('/api/language', new URLSearchParams({ language: selected })).then(function (response) {
+      if (!response.httpOk || response.language !== selected) throw new Error('Language was not saved');
+      if (language === selected) $('languageMessage').textContent = selected === 'pt-BR' ? 'Idioma do console salvo.' : 'Console language saved.';
+    }).catch(function () {
+      if (language === selected) $('languageMessage').textContent = selected === 'pt-BR' ? 'Idioma salvo apenas neste navegador.' : 'Language saved in this browser only.';
+    });
     Promise.all([status(), mounts(), gdrive(), restoreList()]).catch(function () {});
   });
+  var navigation = $('navigation');
+  var sections = Array.from(navigation.querySelectorAll('a'));
+  function showSection() {
+    var current = sections.find(function (link) { return link.hash === location.hash; }) || sections[0];
+    sections.forEach(function (link) {
+      var active = link === current;
+      $(link.hash.slice(1)).hidden = !active;
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+  }
+  window.addEventListener('hashchange', showSection);
+  showSection();
+
   function fmtBytes(n) {
     if (!n && n !== 0) return '-';
     var u = ['B', 'kB', 'MB', 'GB', 'TB'], i = 0;
@@ -259,17 +300,22 @@
       $('gdState').textContent = st + (g.message && !g.connected && !g.pending ? ' (' + g.message + ')' : '');
       $('driveActions').hidden = !g.configured;
       $('driveActions').style.display = g.configured ? '' : 'none';
+      $('drivePreferences').hidden = !g.configured || !g.connected;
       $('gdrive').disabled = !g.configured;
       $('gdrive_folder').disabled = !g.configured;
       var help = !g.configured
         ? (language === 'pt-BR' ? 'O Google Drive exige uma compilação com credenciais OAuth. Nesta versão, faça backups no USB.' : 'Google Drive requires a build with OAuth credentials. Use USB backups with this build.')
         : g.connected
-          ? (language === 'pt-BR' ? 'Em Configurações, ative o envio ao Google Drive, escolha a pasta e salve.' : 'In Settings, enable Google Drive uploads, choose the folder, and save.')
+          ? (language === 'pt-BR' ? 'Ative o envio ao Google Drive abaixo, escolha a pasta e salve.' : 'Enable Google Drive uploads below, choose the folder, and save.')
           : (language === 'pt-BR' ? 'Selecione Entrar no Google. Depois, abra o endereço exibido no celular ou computador e digite o código.' : 'Select Sign in to Google. Then open the displayed address on a phone or computer and enter the code.');
       $('driveHelp').textContent = help;
-      $('gdCode').style.display = g.pending ? 'block' : t('none');
+      $('gdCode').style.display = g.pending ? 'block' : 'none';
       if (g.pending) {
-        $('gdUrl').textContent = g.verification_url; $('gdUserCode').textContent = g.user_code;
+        var url = $('gdUrl');
+        url.textContent = g.verification_url;
+        if (/^https:\/\//i.test(g.verification_url)) url.href = g.verification_url;
+        else url.removeAttribute('href');
+        $('gdUserCode').textContent = g.user_code;
         $('gdExpires').textContent = language === 'pt-BR' ? 'O código é válido por mais ' + Math.floor(g.code_expires_in / 60) + ' min.' : 'The code is valid for ' + Math.floor(g.code_expires_in / 60) + ' more minutes.';
       }
       var last = '';
@@ -367,10 +413,11 @@
     if ($('ps4').checked) p.set('ps4', 'on'); if ($('ps5').checked) p.set('ps5', 'on');
     if ($('gdrive').checked) p.set('gdrive', 'on'); p.set('gdrive_folder', $('gdrive_folder').value);
     p.set('paths', $('paths').value);
-    $('save').disabled = true;
-    post('/api/config', p).then(function (j) { note($('formMsg'), j); return status().then(mounts); })
-      .catch(function (err) { note($('formMsg'), { error: String(err) }); })
-      .then(function () { $('save').disabled = false; });
+    var message = e.submitter === $('saveDrive') ? $('gdMsg') : $('formMsg');
+    $('save').disabled = $('saveDrive').disabled = true;
+    post('/api/config', p).then(function (j) { note(message, j); return status().then(mounts); })
+      .catch(function (err) { note(message, { error: String(err) }); })
+      .then(function () { $('save').disabled = $('saveDrive').disabled = false; });
   });
   $('reload').addEventListener('click', function () { config(); $('formMsg').textContent = ''; });
   $('useUsb').addEventListener('click', function () {
