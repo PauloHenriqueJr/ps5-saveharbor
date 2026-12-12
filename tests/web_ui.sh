@@ -43,7 +43,7 @@ wait_log "Backup complete"
 page=$(curl -s "$URL/")
 check "page served" "has \"\$page\" '<title>SaveHarbor</title>'"
 st=$(curl -s "$URL/api/status")
-check "status: app name" "has \"\$st\" '\"app\":\"PS5SavesBackup\"'"
+check "status: app name" "has \"\$st\" '\"app\":\"SaveHarbor\"'"
 check "status: running" "has \"\$st\" '\"state\":\"running\"'"
 check "status: legacy conf on usb2" "has \"\$st\" '\"conf_path\":\"$T/mnt/usb2/backup.conf\",\"legacy\":true'"
 check "status: no settings file yet" "has \"\$st\" '\"settings_file\":false'"

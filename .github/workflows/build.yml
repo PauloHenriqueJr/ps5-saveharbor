@@ -10,6 +10,17 @@ permissions:
   contents: read
 
 jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 libcurl4-openssl-dev
+      - name: Run host tests
+        run: make test HOST_CC=clang-18
+
   build:
     runs-on: ubuntu-24.04
     steps:
@@ -17,9 +28,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-18 lld-18 llvm-18 libcurl4-openssl-dev unzip
-      - name: Run host tests
-        run: make test CC=clang-18 HOST_CC=clang-18
+          sudo apt-get install -y clang-18 lld-18 llvm-18 unzip
       - name: Download and verify PS5 Payload SDK v0.44
         run: |
           curl -fsSL -o "$RUNNER_TEMP/ps5-sdk.zip" https://github.com/ps5-payload-dev/sdk/releases/download/v0.44/ps5-payload-sdk.zip
