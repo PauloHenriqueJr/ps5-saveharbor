@@ -95,6 +95,7 @@ along with this program; see the file COPYING. If not, see
 #ifndef BACKUP_HOST_TEST
 #include <sys/mount.h>
 #include <sys/proc.h>
+#include <sys/syscall.h>
 #include <sys/user.h>
 #include <sys/sysctl.h>
 #else
@@ -174,7 +175,7 @@ int sceNotificationSend(int user_id, bool is_logged, const char *payload);
 #define NOTIFICATION_ICON_PATH NOTIFICATION_ICON_DIR "/saveharbor.png"
 
 #define APP_NAME    "SaveHarbor"
-#define APP_VERSION "v0.3.0"
+#define APP_VERSION "v0.3.1"
 
 static int mkdir_p(const char *path);
 
@@ -2994,6 +2995,10 @@ main(void) {
 
   /* the loader's connection may be closed at any time; never die on SIGPIPE */
   signal(SIGPIPE, SIG_IGN);
+
+#ifndef BACKUP_HOST_TEST
+  syscall(SYS_thr_set_name, -1, "saveharbor.elf");
+#endif
 
   kernel_set_proc_rootdir(getpid(), kernel_get_root_vnode());
   lock = acquire_lock();
