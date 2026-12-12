@@ -172,10 +172,10 @@ int sceNotificationSend(int user_id, bool is_logged, const char *payload);
 #ifndef NOTIFICATION_ICON_DIR
 #define NOTIFICATION_ICON_DIR "/user/data/ps5savesbackup"
 #endif
-#define NOTIFICATION_ICON_PATH NOTIFICATION_ICON_DIR "/notification.png"
+#define NOTIFICATION_ICON_PATH NOTIFICATION_ICON_DIR "/saveharbor.png"
 
-#define APP_NAME    "PS5SavesBackup"
-#define APP_VERSION "v3.0"
+#define APP_NAME    "SaveHarbor"
+#define APP_VERSION "v0.1.0"
 
 static int mkdir_p(const char *path);
 

@@ -4,7 +4,7 @@ ifdef PS5_PAYLOAD_SDK
 include $(PS5_PAYLOAD_SDK)/toolchain/prospero.mk
 endif
 
-ELF    := ps5savesbackup.elf
+ELF    := saveharbor.elf
 CFLAGS := -O2 -Wall -Wextra -Werror
 
 # Google OAuth client for the Drive sign-in ("TVs and Limited Input devices"
@@ -34,6 +34,9 @@ endif
 # web/index.html (python3 required only for that).
 web_page.h: web/index.html tools/embed.py
 	python3 tools/embed.py web/index.html web_index_html > $@
+
+notification_icon.h: notification.png tools/embed.py
+	python3 tools/embed.py notification.png notification_icon_png > $@
 
 # ---------------------------------------------------------------------------
 # Host test (Linux, clang, libcurl-dev, python3): make test

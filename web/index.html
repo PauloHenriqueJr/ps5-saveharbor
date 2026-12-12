@@ -3,17 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PS5SavesBackup</title>
+<title>SaveHarbor</title>
 <style>
-  :root { --bg:#0f1115; --card:#171a21; --line:#2a2f3a; --fg:#e6e8ee; --dim:#9aa3b2; --ok:#3ddc84; --warn:#ffb648; --bad:#ff5c5c; --accent:#4c8dff; }
+  :root { --bg:#0b1715; --card:#13221f; --line:#294039; --fg:#f4f2e6; --dim:#adc2b6; --ok:#a8efba; --warn:#f4c887; --bad:#ff988d; --accent:#a8efba; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:18px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  header { padding:20px 24px; border-bottom:1px solid var(--line); display:flex; align-items:baseline; gap:14px; }
+  body { margin:0; background:radial-gradient(ellipse at top, #17312a 0, var(--bg) 520px); color:var(--fg); font:16px/1.55 "Avenir Next","Trebuchet MS",sans-serif; }
+  header { max-width:1160px; margin:auto; padding:18px 24px; border-bottom:1px solid var(--line); display:flex; align-items:center; flex-wrap:wrap; gap:14px; }
   header h1 { margin:0; font-size:26px; }
   header span { color:var(--dim); }
-  main { max-width:980px; margin:0 auto; padding:16px 24px 48px; display:grid; gap:18px; }
-  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; }
-  h2 { margin:0 0 12px; font-size:20px; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .brand h1 { line-height:1.05; letter-spacing:-.055em; }
+  .brand span { font:12px ui-monospace,monospace; }
+  nav { display:flex; flex-wrap:wrap; gap:4px 20px; max-width:1160px; margin:auto; padding:12px 24px; }
+  nav a { color:var(--dim); text-decoration:none; padding:4px 0; font-size:14px; font-weight:650; }
+  nav a:hover, nav a:focus-visible { color:var(--accent); }
+  .language { display:flex; align-items:center; gap:8px; margin:0 0 0 auto; }
+  .language select { background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:6px 8px; font:inherit; }
+  main { max-width:1160px; margin:0 auto; padding:16px 24px 48px; display:grid; gap:18px; }
+  section { min-width:0; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:22px; overflow-x:auto; }
+  h2 { margin:0 0 12px; font-size:22px; letter-spacing:-.035em; }
+  #status { background:linear-gradient(135deg,#193d32,#142721); border-color:#39594a; }
+  #status h2 { font-size:32px; }
+  #driveHelp { padding:11px 14px; background:#0e1c18; border-left:3px solid var(--accent); border-radius:6px; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
+  @media (min-width:1000px) {
+    main { grid-template-columns:1fr 1fr; }
+    #status, #storage, #restore, #logsec { grid-column:1 / -1; }
+  }
+  @media (max-width:520px) {
+    main { padding-inline:12px; }
+    section { padding:16px; }
+    .language { margin-left:0; }
+  }
   .row { display:flex; flex-wrap:wrap; gap:10px 24px; align-items:center; }
   .kv { color:var(--dim); } .kv b { color:var(--fg); font-weight:600; }
   .state { display:inline-block; padding:2px 10px; border-radius:999px; font-weight:600; background:#2a2f3a; }
@@ -25,8 +46,8 @@
   textarea { min-height:180px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:16px; }
   .check { display:flex; align-items:center; gap:10px; margin:10px 0; }
   .check input { width:22px; height:22px; }
-  button { background:var(--accent); color:#fff; border:0; border-radius:10px; padding:12px 20px; font:inherit; font-weight:600; cursor:pointer; }
-  button.secondary { background:#2a2f3a; }
+  button { background:var(--accent); color:#11281b; border:0; border-radius:10px; padding:12px 20px; font:inherit; font-weight:600; cursor:pointer; }
+  button.secondary { background:#284038; color:var(--fg); }
   button:disabled { opacity:.5; cursor:default; }
   .actions { display:flex; gap:12px; flex-wrap:wrap; margin-top:16px; }
   .msg { margin-top:10px; min-height:1.4em; } .msg.ok { color:var(--ok); } .msg.bad { color:var(--bad); }
@@ -37,100 +58,166 @@
 </style>
 </head>
 <body>
-<header><h1>PS5SavesBackup</h1><span id="version"></span></header>
+<header><div class="brand"><img width="48" height="48" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAJ2klEQVR42u2bf4xU1RXHP+fct7MzO7M7y/6AGrHGYssvATW2G8CyUqIVY6RFt63UH9UW0mKsjU0TqihqYmOb2JhqafxZf0VabZOaVonVlkArEuWHgMJSpAqoFHGXHXZ+vJl5797+MbNAhZbdlRlcyk3eX/OSed/vOeee7z33HOjP6ugwdGAYKqsDQ0dHv75XjvC7Aq780DBuXJMaNx7hLJAk1pbeOJbLAqqAS+FYZ0N5c9+mTd0H4ZPyWwMkoAPDM4QADWeOOd84ud45popqEyJHpq7aywHO4aztFuHlUNy9+17vfPGjWPpHQHu7x/LlQXLCmLNF9S4ROR8RnLXgnMU5+4l0fRFFREW1RIZzLzprF6Q2dq7tw3RkAvrATxx7rYjeIyr1LggtOIeI8smz/aG+4JwFEfGMOut6nbM/SG3Y/MjhSDD/xfJz1ZiHwNUShiEiZoiALxlVRBEEa0NEoqo6q7a1+f38q2tW097usX27PdQDynHSOGHM1WLMo87asPy7MrSXBZyoGheG3+rZ2PnYwXtCiYBFKLfjkpPGTRLnXgaJ4hzIkAffFxQWEcD5TmRqav2m9SxCuB0rB6U7m5w4Zrkab5oLgpLbH0/LuVA8z9gwWJHa0Nneh1nLgsEmJ4ydoWqmub6YP96WiHFhGKqaackJY2cAlo4OI4AHBMmJ455XlZkutCFSedWnqmg5XQEEYViNUAjFqLHWLU1t2HQR4AlA/ZgxzVoj20QliXOu0ru9iJDN+eR9nz5RlayvR0QqT4GIOOtStuhG9XZ2dnkAXtSNBtPgrLWV3vVVlWwux4wpbUxrayMo5vHzBR56+ndk/TxGtWyDCqVI56wabVATjAZWegDO6jniiRC6sJzvK0eACH7OZ8aUNm6cewPgk8+lefLZP5LO5jCqld4MLSqeC/ScAwQITVLdDYlMNkcQpPFzvaR605W0+uF5EJr60h8CQbU3ZVXF8zw8Y/CMOQZysYRZy24xFCTu0Q4F4TiQuR/fE08QcIKAamz6MmBlVQVRVB0CVJUwDHEDACUiFIOgJJWHMgHGKDnfJ1FXh4gQhCF6BBJEhHyhQOuwRjK5HKbCKVIrafnedJb6ujqW/voB7r31JrLZLPZ/eIJnDN3d3Xzna5fyt6ef4ZwzxtPV1Y0xOrQIEBEKhSKnjTyZpY8+yMSxo/nm7Nk88JM76E1nEOcOIcEzHj1dXVx39RXcc+vNjGhJ8of772Pm9Glks37FwqFiBARhQGvzMEafdhqFQoFUTxfXfn0O9995GzaTIQzt/kOnqrC7q4t5V87hvjsWkctl8f0MLc0jGHXqKQRhULHjqQGIjmhpF9XpWGuPxmHIOUdtbYStb29n2SuruOyiC2lIxOnt7aHt7CnEkzH8fJ7pkydjwyLdPSlqPI+fL1yAn8uCc8TrG5h/80IWP76EYckkoT1qlXgrRhVrl/m7P1xREQL6SIjHY2x9Zwd/X72a2RdeQEMiTjbTw3ltn2fsqFHUGME5R10sype/OBU/n8cBdYl6rrtlEb964je0NDcdTfCHEFDRLBAEIc3DGnll7Xoumfs9UukMsViMTDZLy7DG/SdAYwxZ3y+Bjye47pZFLH58CS0tTRWvFFU80RaD4LAk+IXCAZNYi4oeCj4Ijw8leFgSolGCMKRUhBJi8XjVwVf1LHA4EhL19UQikRL4hdUHX/XDUB8JK9euZ9a8+by5ZSt79vYwb8FCFj+5hJbm6oKnXBIfdElFB5EwAhvS0tTImjc2cd6cq4jW1vJBVzctLc3Y0A5K8LjSTXD1CFCjhEFINpcd9F2+GqU3lSZle4nU1JBOpQeZbiFSW0OktqYsripMgKqSSWWIJ+NMmjqhJObc4BVjnwUHHcNGeXfbe+x6ZzeJxviAv8UbcE0/nWPyzDYunT+LkaefjLOudO94DG7OnXOoKnv39PDCUy/x3KNLMZ5XGQLUlCw/eWYbP/zF9ynkC2T3Zatezj7cqquPcc2PriCRjPP4XU+RaExg+xkOXn9dNQxCEsk4l86fRTFfIJfOEUvEqI1GqBoHHwk3EQiKAdl0ju7uvVxw+QxWPreKd7bsJBqLYK07egTkc3nGTJnAKaePJLMvQyweY8eWnaxZtq70ZVJRX0dUy1f8YJ1DgCAI+NykzzJhynjyuTyJRIKzp5/F1vXbiNXV9mtz8gZqgTAIiSVivLlqEz+bfw+5rM/+o30FPMEBokLRL0AQgio1sch/eOZVC+Zwybcvwg5CQ3iD3b3/vOQv5P08w1obsRU8sIgqftZn/BfGcuWN32DZsytY9vsVxBIxAPxcnpd+u4z2r5xL60ktA96TvMHEobWWgl/EeIYw6NPzlSmshMUidYkY1//0u7Se3Myosz7De//cReeaLcQSMURLXlDMFwdVSdbB+qW1tiqZT1QoFgJ2v/sBUS9Kz54e0j1pjGdw5dKas27Q4ecNJvd6NR4tJzXjp33i9XEclUsDniqFfJFfLrifCy8/n9eWreXdbe9TVx9DgOy+LJ8a2UpdQ13JKJUUQqKCilLMF7n4mplse+NtdmzdiaqWU6GrWCh8uKubh29/BC8WpTYaIZvOgXUkmxu47PrZxOJRQmsxnlaGABEhn83jcBT9AiNOHc5tT9zEWxu2UfGmGlfK+WoM1tqSywvYMOSU00fSfFIzmVSGZGuSXMYf0Lf0iwBrLdG6KFvWbWXTa52cee4E9u7pIVIbYeLUMw6kq6rK4HL5PV8gnUoTq4vSvXsvK59bRTQe7ZcIOkCAiOtHUwcILLn7aU4d/Wmahg8j05slnysccylc35hAVFlyx2N8+K8u4vXxI2emMmavbD1PjugFjmgsytubd3DblXcya+7FTJwyvuSO+xmq/mHI8wz/eP0tnn3oT7yxajN19XX9SsuujN0DEEd3f0MhFo+ye+cHLP7xgzSNGFbKvcfwQCSqpLpSBIWg3+APxlwiQO1qrLr+3AlYa4lEI9RGhUwqU06BcixbXaiJ1BCpjfQPvIhinRO1q/cTEPiyRWvsvv42SjrrcDiMZz4h7T79Lok5RNSGNmWLsqVPCXq9nZ1diKwsuTN2oH98rJ+BdI2LCIis7O3s7AI8paPDldHcDUNkJOLj1BMOxtrR4U60ywOwqG/URG9wYZhFVAYSCkNjYEKljO0GQMqYy23xy3F0YPJ/3bMrOrzlPTH6Vdg/GSZDfmRGSiMzWDs3tWHzC3RgWFwy8AE334Sjvd3zX12zrra1+X01Zla5u7riDdSVdHtUjaiqDcN5qY2dpcmx57eHh58a277d0t7u5V9ds7p2eMtOEf2SGBPFOgvOlisOQ2VsDvE8g6PXOTs/tbHz4cONzZ0YnOTE6Oz/9/A0/+/j8/8G8kBVXhTLR88AAAAASUVORK5CYII=" alt=""><div><h1>SaveHarbor</h1><span id="version"></span></div></div>
+  <label class="language" for="language"><span data-pt="Idioma">Language</span>
+    <select id="language"><option value="en">English</option><option value="pt-BR">Português (Brasil)</option></select>
+  </label>
+</header>
+<nav aria-label="Sections"><a href="#status" data-pt="Resumo">Overview</a><a href="#storage" data-pt="USB de backup">Backup USB</a><a href="#gdrive">Google Drive</a><a href="#settings" data-pt="Configurações">Settings</a><a href="#restore" data-pt="Restaurar">Restore</a><a href="#logsec">Log</a></nav>
 <main>
   <section id="status">
-    <h2>Status</h2>
+    <h2><span data-pt="Estado">Status</span></h2>
     <div class="row">
       <span class="state" id="state">...</span>
       <span class="kv" id="reason"></span>
     </div>
     <div class="row" style="margin-top:10px">
-      <span class="kv">Backup USB: <b id="usb">none</b></span>
-      <span class="kv">Free: <b id="free">-</b></span>
-      <span class="kv">Next pass: <b id="next">-</b></span>
+      <span class="kv"><span data-pt="USB de backup">Backup USB</span>: <b id="usb">none</b></span>
+      <span class="kv"><span data-pt="Livre">Free</span>: <b id="free">-</b></span>
+      <span class="kv"><span data-pt="Próximo backup">Next pass</span>: <b id="next">-</b></span>
     </div>
-    <div class="row" style="margin-top:6px"><span class="kv">Last result: <b id="result">-</b></span></div>
-    <div class="row" style="margin-top:6px"><span class="kv">Settings file: <b id="conf">-</b></span></div>
+    <div class="row" style="margin-top:6px"><span class="kv"><span data-pt="Último resultado">Last result</span>: <b id="result">-</b></span></div>
+    <div class="row" style="margin-top:6px"><span class="kv"><span data-pt="Arquivo de configurações">Settings file</span>: <b id="conf">-</b></span></div>
     <div class="actions">
-      <button id="backupNow" class="secondary">Back up now</button>
+      <button id="backupNow" class="secondary"><span data-pt="Fazer backup agora">Back up now</span></button>
     </div>
   </section>
 
   <section id="storage">
-    <h2>Backup USB</h2>
+    <h2><span data-pt="USB de backup">Backup USB</span></h2>
     <table>
-      <thead><tr><th></th><th>Mount point</th><th>State</th><th>Free / total</th></tr></thead>
+      <thead><tr><th></th><th><span data-pt="Ponto de montagem">Mount point</span></th><th><span data-pt="Estado">State</span></th><th><span data-pt="Livre / total">Free / total</span></th></tr></thead>
       <tbody id="mounts"></tbody>
     </table>
-    <p class="hint">Pick the partition that should hold the backups. A small file named <code>PS5SavesBackup.id</code> is written to it so it is found again whatever mount number it gets. Partitions without that file are never written to.</p>
-    <div class="actions"><button id="useUsb">Use selected partition</button></div>
+    <p class="hint"><span data-pt="Escolha a partição onde os backups serão gravados. O arquivo ">Pick the partition that should hold the backups. A small file named </span><code>PS5SavesBackup.id</code><span data-pt=" identifica a partição mesmo se o ponto de montagem mudar. O app só grava em partições com esse arquivo."> is written to it so it is found again whatever mount number it gets. Partitions without that file are never written to.</span></p>
+    <div class="actions"><button id="useUsb"><span data-pt="Usar partição selecionada">Use selected partition</span></button></div>
     <div class="msg" id="usbMsg"></div>
   </section>
 
   <section id="gdrive">
     <h2>Google Drive</h2>
-    <div class="row"><span class="kv">Account: <b id="gdState">...</b></span></div>
+    <div class="row"><span class="kv"><span data-pt="Conta">Account</span>: <b id="gdState">...</b></span></div>
     <div id="gdCode" style="display:none;margin-top:12px">
-      <p class="hint">On a phone or PC open <b id="gdUrl" style="color:var(--fg)"></b> and enter this code:</p>
+      <p class="hint"><span data-pt="No celular ou computador, abra ">On a phone or PC open </span><b id="gdUrl" style="color:var(--fg)"></b><span data-pt=" e insira este código:"> and enter this code:</span></p>
       <div style="font-size:42px;font-weight:700;letter-spacing:4px;margin:6px 0" id="gdUserCode"></div>
       <p class="hint" id="gdExpires"></p>
     </div>
     <div class="row" style="margin-top:6px"><span class="kv" id="gdLast"></span></div>
-    <p class="hint">Backups are uploaded to a folder in My Drive after every backup pass. The sign-in gives this app access only to files it created itself. Enable the upload and set the folder name in Settings below.</p>
-    <div class="actions">
-      <button id="gdConnect">Sign in to Google</button>
-      <button id="gdDisconnect" class="secondary">Sign out</button>
+    <p id="driveHelp" class="hint"><span data-pt="A cada backup, os arquivos são enviados a uma pasta no Meu Drive. O app só pode acessar os arquivos que ele mesmo criou. Ative o envio e defina a pasta em Configurações.">Backups are uploaded to a folder in My Drive after every backup pass. The sign-in gives this app access only to files it created itself. Enable the upload and set the folder name in Settings below.</span></p>
+    <div id="driveActions" class="actions">
+      <button id="gdConnect"><span data-pt="Entrar no Google">Sign in to Google</span></button>
+      <button id="gdDisconnect" class="secondary"><span data-pt="Sair da conta">Sign out</span></button>
     </div>
     <div class="msg" id="gdMsg"></div>
   </section>
 
   <section id="settings">
-    <h2>Settings</h2>
+    <h2><span data-pt="Configurações">Settings</span></h2>
     <form id="form">
-      <label for="interval">Delay between backup passes (seconds, 30–3600)</label>
+      <label for="interval"><span data-pt="Intervalo entre backups (segundos, 30–3600)">Delay between backup passes (seconds, 30–3600)</span></label>
       <input type="number" id="interval" name="interval" min="30" max="3600" required>
-      <div class="check"><input type="checkbox" id="ps4" name="ps4"><label for="ps4" style="margin:0">Back up decrypted PS4 saves</label></div>
-      <div class="check"><input type="checkbox" id="ps5" name="ps5"><label for="ps5" style="margin:0">Back up decrypted PS5 saves</label></div>
-      <label for="max_mb">Maximum combined save size per title (MB, 64–65536)</label>
+      <div class="check"><input type="checkbox" id="ps4" name="ps4"><label for="ps4" style="margin:0"><span data-pt="Fazer backup dos saves descriptografados do PS4">Back up decrypted PS4 saves</span></label></div>
+      <div class="check"><input type="checkbox" id="ps5" name="ps5"><label for="ps5" style="margin:0"><span data-pt="Fazer backup dos saves descriptografados do PS5">Back up decrypted PS5 saves</span></label></div>
+      <label for="max_mb"><span data-pt="Tamanho máximo total dos saves por jogo (MB, 64–65536)">Maximum combined save size per title (MB, 64–65536)</span></label>
       <input type="number" id="max_mb" name="max_mb" min="64" max="65536" required>
-      <label for="daily">Daily snapshots to keep (0–10, 0 = off)</label>
+      <label for="daily"><span data-pt="Cópias diárias a manter (0–10, 0 = desativado)">Daily snapshots to keep (0–10, 0 = off)</span></label>
       <input type="number" id="daily" name="daily" min="0" max="10" required>
-      <label for="history_days">Days to keep previous versions of game saves (0–30, 0 = off; versions are uploaded to Google Drive too)</label>
+      <label for="history_days"><span data-pt="Dias para manter versões anteriores dos saves (0–30, 0 = desativado). As versões também são enviadas ao Google Drive.">Days to keep previous versions of game saves (0–30, 0 = off; versions are uploaded to Google Drive too)</span></label>
       <input type="number" id="history_days" name="history_days" min="0" max="30" required>
-      <div class="check"><input type="checkbox" id="gdrive" name="gdrive"><label for="gdrive" style="margin:0">Upload the backup to Google Drive (works without a USB too: the backup is then kept on internal storage)</label></div>
-      <label for="gdrive_folder">Google Drive folder name</label>
+      <div class="check"><input type="checkbox" id="gdrive" name="gdrive"><label for="gdrive" style="margin:0"><span data-pt="Enviar o backup ao Google Drive. Sem USB, o backup fica no armazenamento interno.">Upload the backup to Google Drive (works without a USB too: the backup is then kept on internal storage)</span></label></div>
+      <label for="gdrive_folder"><span data-pt="Nome da pasta no Google Drive">Google Drive folder name</span></label>
       <input type="text" id="gdrive_folder" name="gdrive_folder" maxlength="200" style="width:100%;max-width:420px;background:#0f1115;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit">
-      <label for="paths">Files and folders to back up (one absolute path per line)</label>
+      <label for="paths"><span data-pt="Arquivos e pastas para backup (um caminho absoluto por linha)">Files and folders to back up (one absolute path per line)</span></label>
       <textarea id="paths" name="paths" spellcheck="false"></textarea>
       <div class="actions">
-        <button type="submit" id="save">Save settings</button>
-        <button type="button" class="secondary" id="reload">Reload</button>
+        <button type="submit" id="save"><span data-pt="Salvar configurações">Save settings</span></button>
+        <button type="button" class="secondary" id="reload"><span data-pt="Recarregar">Reload</span></button>
       </div>
       <div class="msg" id="formMsg"></div>
     </form>
   </section>
 
   <section id="restore">
-    <h2>Restore</h2>
-    <p class="hint">Copies files from the backup back to the console. A save is rebuilt from its backed-up files; the game must not be running, and a copy of the save as it was is kept in the backup folder under <code>restore_undo/</code>.</p>
-    <h3 style="font-size:17px;margin:14px 0 6px">Game saves</h3>
-    <table><thead><tr><th>Game</th><th>Save</th><th>User</th><th>Version</th><th>State</th><th></th></tr></thead><tbody id="rsaves"></tbody></table>
-    <h3 style="font-size:17px;margin:14px 0 6px">Files and folders</h3>
-    <table><thead><tr><th>Path</th><th>Version</th><th>State</th><th></th></tr></thead><tbody id="rfiles"></tbody></table>
-    <div class="actions"><button id="gdDownload" class="secondary">Download the backup from Google Drive</button></div>
+    <h2><span data-pt="Restaurar">Restore</span></h2>
+    <p class="hint"><span data-pt="Copia arquivos do backup de volta para o console. Para restaurar um save, feche o jogo. Uma cópia do save anterior fica em ">Copies files from the backup back to the console. A save is rebuilt from its backed-up files; the game must not be running, and a copy of the save as it was is kept in the backup folder under </span><code>restore_undo/</code>.</p>
+    <h3 style="font-size:17px;margin:14px 0 6px"><span data-pt="Saves dos jogos">Game saves</span></h3>
+    <table><thead><tr><th><span data-pt="Jogo">Game</span></th><th><span data-pt="Save">Save</span></th><th><span data-pt="Usuário">User</span></th><th><span data-pt="Versão">Version</span></th><th><span data-pt="Estado">State</span></th><th></th></tr></thead><tbody id="rsaves"></tbody></table>
+    <h3 style="font-size:17px;margin:14px 0 6px"><span data-pt="Arquivos e pastas">Files and folders</span></h3>
+    <table><thead><tr><th><span data-pt="Caminho">Path</span></th><th><span data-pt="Versão">Version</span></th><th><span data-pt="Estado">State</span></th><th></th></tr></thead><tbody id="rfiles"></tbody></table>
+    <div class="actions"><button id="gdDownload" class="secondary"><span data-pt="Baixar o backup do Google Drive">Download the backup from Google Drive</span></button></div>
     <div class="msg" id="rMsg"></div>
     <div class="row" style="margin-top:6px"><span class="kv" id="rStatus"></span></div>
   </section>
 
   <section id="logsec">
-    <h2>Log</h2>
+    <h2><span data-pt="Log">Log</span></h2>
     <pre id="log"></pre>
   </section>
 </main>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
+  var translations = {
+    "none": "nenhum",
+    " (disconnected)": " (desconectado)",
+    " of ": " de ",
+    "in ": "em ",
+    " (not created yet)": " (ainda não criado)",
+    "none (backup kept on internal storage for Google Drive)": "nenhum (backup interno para o Google Drive)",
+    " free on internal storage": " livres no armazenamento interno",
+    "not available in this build": "indisponível nesta versão",
+    "signed in": "conectado",
+    "waiting for the code": "aguardando o código",
+    "not signed in": "desconectado",
+    "Last upload: ": "Último envio: ",
+    "up to date": "em dia",
+    "not mounted": "não montado",
+    "selected": "selecionado",
+    "marked (other id)": "marcado (outro ID)",
+    "has backup.conf": "contém backup.conf",
+    "available": "disponível",
+    "No USB mount points found": "Nenhuma unidade USB encontrada",
+    "latest backup (": "backup mais recente (",
+    " Source: ": " Origem: ",
+    "game running": "jogo aberto",
+    "no save slot on this console": "sem slot de save no console",
+    "ready": "pronto",
+    "Restore": "Restaurar",
+    "No game saves in the backup": "Nenhum save no backup",
+    "not in the backup yet": "ainda não consta no backup",
+    "application running": "aplicativo aberto",
+    "No files configured": "Nenhum arquivo configurado",
+    "failed, ": "falhou, ",
+    "Select a mounted partition first": "Selecione uma partição montada primeiro",
+    "Download the backup folder from Google Drive into the local backup? Local files are not deleted.": "Baixar a pasta de backup do Google Drive para o backup local? Os arquivos locais serão mantidos.",
+    "running": "em execução",
+    "waiting": "aguardando",
+    "paused": "pausado",
+    "backing up": "fazendo backup"
+  };
+  var language = /^pt(?:-|$)/i.test(navigator.language || '') ? 'pt-BR' : 'en';
+  try {
+    var savedLanguage = localStorage.getItem('ps5savesbackup.language');
+    if (savedLanguage === 'en' || savedLanguage === 'pt-BR') language = savedLanguage;
+  } catch (_) {}
+  function t(text) {
+    return language === 'pt-BR' && Object.prototype.hasOwnProperty.call(translations, text) ? translations[text] : text;
+  }
+  function applyLanguage() {
+    document.documentElement.lang = language;
+    $('language').value = language;
+    document.querySelectorAll('[data-pt]').forEach(function (el) {
+      if (!el.hasAttribute('data-en')) el.setAttribute('data-en', el.textContent);
+      el.textContent = el.getAttribute(language === 'pt-BR' ? 'data-pt' : 'data-en');
+    });
+  }
+  applyLanguage();
+  $('language').addEventListener('change', function () {
+    language = $('language').value;
+    try { localStorage.setItem('ps5savesbackup.language', language); } catch (_) {}
+    applyLanguage();
+    Promise.all([status(), mounts(), gdrive(), restoreList()]).catch(function () {});
+  });
   function fmtBytes(n) {
     if (!n && n !== 0) return '-';
     var u = ['B', 'kB', 'MB', 'GB', 'TB'], i = 0;
@@ -139,9 +226,9 @@
   }
   function fmtAge(s) {
     if (s < 0) return '';
-    if (s < 60) return s + ' s ago';
-    if (s < 3600) return Math.floor(s / 60) + ' min ago';
-    return Math.floor(s / 3600) + ' h ago';
+    if (s < 60) return language === 'pt-BR' ? 'há ' + s + ' s' : s + ' s ago';
+    if (s < 3600) return language === 'pt-BR' ? 'há ' + Math.floor(s / 60) + ' min' : Math.floor(s / 60) + ' min ago';
+    return language === 'pt-BR' ? 'há ' + Math.floor(s / 3600) + ' h' : Math.floor(s / 3600) + ' h ago';
   }
   function get(url) { return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }); }
   function post(url, params) {
@@ -153,35 +240,46 @@
   function status() {
     return get('/api/status').then(function (s) {
       $('version').textContent = s.version;
-      var st = $('state'); st.textContent = s.state; st.className = 'state ' + s.state.split(' ')[0];
+      var st = $('state'); st.textContent = t(s.state); st.className = 'state ' + s.state.split(' ')[0];
       $('reason').textContent = s.reason;
-      $('usb').textContent = s.usb_root ? s.usb_root + (s.usb_lost ? ' (disconnected)' : '') : 'none';
-      $('free').textContent = s.usb_root && !s.usb_lost ? fmtBytes(s.usb_free) + ' of ' + fmtBytes(s.usb_total) : '-';
-      $('next').textContent = s.next_in >= 0 ? 'in ' + s.next_in + ' s' : '-';
+      $('usb').textContent = s.usb_root ? s.usb_root + (s.usb_lost ? t(' (disconnected)') : '') : t('none');
+      $('free').textContent = s.usb_root && !s.usb_lost ? fmtBytes(s.usb_free) + t(' of ') + fmtBytes(s.usb_total) : '-';
+      $('next').textContent = s.next_in >= 0 ? t('in ') + s.next_in + ' s' : '-';
       $('result').textContent = s.result ? s.result + ' (' + fmtAge(s.result_age) + ')' : '-';
-      $('conf').textContent = s.conf_path ? s.conf_path + (s.legacy ? ' (legacy, on the USB; saving moves it to ' + s.settings_path + ')' : '') : s.settings_path + ' (not created yet)';
+      $('conf').textContent = s.conf_path ? s.conf_path + (s.legacy ? ' (legacy, on the USB; saving moves it to ' + s.settings_path + ')' : '') : s.settings_path + t(' (not created yet)');
       if (s.dest_internal) {
-        $('usb').textContent = 'none (backup kept on internal storage for Google Drive)';
-        $('free').textContent = fmtBytes(s.usb_free) + ' free on internal storage';
+        $('usb').textContent = t('none (backup kept on internal storage for Google Drive)');
+        $('free').textContent = fmtBytes(s.usb_free) + t(' free on internal storage');
       }
     });
   }
   function gdrive() {
     return get('/api/gdrive/status').then(function (g) {
-      var st = !g.configured ? 'not available in this build' : g.connected ? 'signed in' : g.pending ? 'waiting for the code' : 'not signed in';
+      var st = !g.configured ? t('not available in this build') : g.connected ? t('signed in') : g.pending ? t('waiting for the code') : t('not signed in');
       $('gdState').textContent = st + (g.message && !g.connected && !g.pending ? ' (' + g.message + ')' : '');
-      $('gdCode').style.display = g.pending ? 'block' : 'none';
+      $('driveActions').hidden = !g.configured;
+      $('driveActions').style.display = g.configured ? '' : 'none';
+      $('gdrive').disabled = !g.configured;
+      $('gdrive_folder').disabled = !g.configured;
+      var help = !g.configured
+        ? (language === 'pt-BR' ? 'O Google Drive exige uma compilação com credenciais OAuth. Nesta versão, faça backups no USB.' : 'Google Drive requires a build with OAuth credentials. Use USB backups with this build.')
+        : g.connected
+          ? (language === 'pt-BR' ? 'Em Configurações, ative o envio ao Google Drive, escolha a pasta e salve.' : 'In Settings, enable Google Drive uploads, choose the folder, and save.')
+          : (language === 'pt-BR' ? 'Selecione Entrar no Google. Depois, abra o endereço exibido no celular ou computador e digite o código.' : 'Select Sign in to Google. Then open the displayed address on a phone or computer and enter the code.');
+      $('driveHelp').textContent = help;
+      $('gdCode').style.display = g.pending ? 'block' : t('none');
       if (g.pending) {
         $('gdUrl').textContent = g.verification_url; $('gdUserCode').textContent = g.user_code;
-        $('gdExpires').textContent = 'The code is valid for ' + Math.floor(g.code_expires_in / 60) + ' more minutes.';
+        $('gdExpires').textContent = language === 'pt-BR' ? 'O código é válido por mais ' + Math.floor(g.code_expires_in / 60) + ' min.' : 'The code is valid for ' + Math.floor(g.code_expires_in / 60) + ' more minutes.';
       }
       var last = '';
       if (g.progress) last = g.progress;
-      else if (g.last_error) last = 'Last upload: ' + g.last_error;
-      else if (g.last_sync_age >= 0) last = 'Last upload: ' + (g.last_files ? g.last_files + ' files, ' + fmtBytes(g.last_bytes) : 'up to date') + ' (' + fmtAge(g.last_sync_age) + ')';
+      else if (g.last_error) last = t('Last upload: ') + g.last_error;
+      else if (g.last_sync_age >= 0) last = t('Last upload: ') + (g.last_files ? g.last_files + ' files, ' + fmtBytes(g.last_bytes) : t('up to date')) + ' (' + fmtAge(g.last_sync_age) + ')';
       $('gdLast').textContent = last;
       $('gdConnect').disabled = !g.configured || g.connected || g.pending;
       $('gdDisconnect').disabled = !g.connected && !g.pending;
+      $('gdDownload').hidden = !g.configured;
     });
   }
   function mounts() {
@@ -189,13 +287,13 @@
       var tb = $('mounts'); tb.innerHTML = '';
       u.mounts.forEach(function (m) {
         var tr = document.createElement('tr');
-        var state = !m.mounted ? 'not mounted' : m.selected ? 'selected' : m.marker ? 'marked (other id)' : m.legacy_conf ? 'has backup.conf' : 'available';
+        var state = !m.mounted ? t('not mounted') : m.selected ? t('selected') : m.marker ? t('marked (other id)') : m.legacy_conf ? t('has backup.conf') : t('available');
         if (m.selected) tr.className = 'sel';
         tr.innerHTML = '<td>' + (m.mounted ? '<input type="radio" name="usb" value="' + m.root + '"' + (m.selected ? ' checked' : '') + '>' : '') + '</td>' +
           '<td>' + m.root + '</td><td>' + state + '</td><td>' + (m.mounted ? fmtBytes(m.free) + ' / ' + fmtBytes(m.total) : '') + '</td>';
         tb.appendChild(tr);
       });
-      if (!u.mounts.length) tb.innerHTML = '<tr><td colspan="4">No USB mount points found</td></tr>';
+      if (!u.mounts.length) tb.innerHTML = '<tr><td colspan="4">' + t('No USB mount points found') + '</td></tr>';
     });
   }
   function config() {
@@ -205,10 +303,10 @@
       $('gdrive').checked = c.gdrive; $('gdrive_folder').value = c.gdrive_folder;
     });
   }
-  function fmtWhen(t) { return t ? new Date(t * 1000).toLocaleString() : '-'; }
+  function fmtWhen(t) { return t ? new Date(t * 1000).toLocaleString(language) : '-'; }
   function versionSelect(versions, when) {
     var sel = document.createElement('select'); sel.style.cssText = 'background:#0f1115;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:15px;max-width:260px';
-    var o = document.createElement('option'); o.value = ''; o.textContent = 'latest backup (' + fmtWhen(when) + ')'; sel.appendChild(o);
+    var o = document.createElement('option'); o.value = ''; o.textContent = t('latest backup (') + fmtWhen(when) + ')'; sel.appendChild(o);
     (versions || []).forEach(function (v) { var x = document.createElement('option'); x.value = v.id; x.textContent = v.label; sel.appendChild(x); });
     return sel;
   }
@@ -216,7 +314,7 @@
     var b = document.createElement('button'); b.textContent = label; b.className = 'secondary'; b.style.padding = '6px 12px';
     b.addEventListener('click', function () {
       if (sel) params.set('source', sel.value);
-      if (!confirm(prompt + (sel && sel.value ? ' Source: ' + sel.options[sel.selectedIndex].textContent + '.' : ''))) return;
+      if (!confirm(prompt + (sel && sel.value ? t(' Source: ') + sel.options[sel.selectedIndex].textContent + '.' : ''))) return;
       post('/api/restore', params).then(function (j) { note($('rMsg'), j); setTimeout(restoreList, 1000); });
     });
     return b;
@@ -226,32 +324,32 @@
       var ts = $('rsaves'); ts.innerHTML = '';
       r.saves.forEach(function (s) {
         var tr = document.createElement('tr');
-        var state = s.running ? 'game running' : !s.slot_exists ? 'no save slot on this console' : 'ready';
+        var state = s.running ? t('game running') : !s.slot_exists ? t('no save slot on this console') : t('ready');
         tr.innerHTML = '<td>' + s.ps.toUpperCase() + ' ' + s.title + '</td><td>' + s.save + '</td><td>' + s.uid + '</td><td></td><td>' + state + '</td><td></td>';
         var sel = versionSelect(s.versions, s.backed_up); tr.children[3].appendChild(sel);
         var p = new URLSearchParams(); p.set('kind', 'save'); p.set('ps', s.ps); p.set('uid', s.uid); p.set('title', s.title); p.set('save', s.save);
-        var b = restoreBtn('Restore', p, 'Replace the current ' + s.ps.toUpperCase() + ' save ' + s.title + '/' + s.save + ' with the backup? The current save is kept as an undo copy.', sel);
+        var b = restoreBtn(t('Restore'), p, language === 'pt-BR' ? 'Restaurar o save ' + s.title + '/' + s.save + '? Uma cópia do save atual será mantida.' : 'Replace the current ' + s.ps.toUpperCase() + ' save ' + s.title + '/' + s.save + ' with the backup? The current save is kept as an undo copy.', sel);
         b.disabled = s.running || !s.slot_exists || r.status.busy;
         tr.lastChild.appendChild(b); ts.appendChild(tr);
       });
-      if (!r.saves.length) ts.innerHTML = '<tr><td colspan="6">No game saves in the backup</td></tr>';
+      if (!r.saves.length) ts.innerHTML = '<tr><td colspan="6">' + t('No game saves in the backup') + '</td></tr>';
       var tf = $('rfiles'); tf.innerHTML = '';
       r.files.forEach(function (f) {
         var tr = document.createElement('tr');
-        var state = !f.in_backup ? 'not in the backup yet' : f.running ? 'application running' : 'ready';
+        var state = !f.in_backup ? t('not in the backup yet') : f.running ? t('application running') : t('ready');
         tr.innerHTML = '<td>' + f.path + '</td><td></td><td>' + state + '</td><td></td>';
         var sel = versionSelect(f.versions, f.backed_up); tr.children[1].appendChild(sel);
         var p = new URLSearchParams(); p.set('kind', 'path'); p.set('path', f.path);
-        var b = restoreBtn('Restore', p, 'Copy ' + f.path + ' back from the backup? Existing files are overwritten.', sel);
+        var b = restoreBtn(t('Restore'), p, language === 'pt-BR' ? 'Restaurar ' + f.path + ' a partir do backup? Os arquivos existentes serão sobrescritos.' : 'Copy ' + f.path + ' back from the backup? Existing files are overwritten.', sel);
         b.disabled = !f.in_backup || f.running || r.status.busy;
         tr.lastChild.appendChild(b); tf.appendChild(tr);
       });
-      if (!r.files.length) tf.innerHTML = '<tr><td colspan="4">No files configured</td></tr>';
+      if (!r.files.length) tf.innerHTML = '<tr><td colspan="4">' + t('No files configured') + '</td></tr>';
       var st = r.status, txt = '';
       if (st.busy) txt = st.job + (st.step ? ': ' + st.step : '') + '...';
-      else if (st.last) txt = st.last + ': ' + (st.last_ok ? st.result : 'failed, ' + st.error) + ' (' + fmtAge(st.finished_age) + ')';
+      else if (st.last) txt = st.last + ': ' + (st.last_ok ? st.result : t('failed, ') + st.error) + ' (' + fmtAge(st.finished_age) + ')';
       $('rStatus').textContent = txt;
-      $('gdDownload').disabled = st.busy;
+      $('gdDownload').disabled = st.busy || $('gdrive').disabled;
     });
   }
   function log() {
@@ -277,7 +375,7 @@
   $('reload').addEventListener('click', function () { config(); $('formMsg').textContent = ''; });
   $('useUsb').addEventListener('click', function () {
     var sel = document.querySelector('input[name=usb]:checked');
-    if (!sel) { note($('usbMsg'), { error: 'Select a mounted partition first' }); return; }
+    if (!sel) { note($('usbMsg'), { error: t('Select a mounted partition first') }); return; }
     var p = new URLSearchParams(); p.set('root', sel.value);
     $('useUsb').disabled = true;
     post('/api/usb/select', p).then(function (j) { note($('usbMsg'), j); return new Promise(function (r) { setTimeout(r, 1500); }); })
@@ -294,7 +392,7 @@
     post('/api/gdrive/disconnect').then(function (j) { note($('gdMsg'), j); return gdrive(); });
   });
   $('gdDownload').addEventListener('click', function () {
-    if (!confirm('Download the backup folder from Google Drive into the local backup? Local files are not deleted.')) return;
+    if (!confirm(t('Download the backup folder from Google Drive into the local backup? Local files are not deleted.'))) return;
     post('/api/gdrive/download').then(function (j) { note($('rMsg'), j); setTimeout(restoreList, 1000); });
   });
   $('backupNow').addEventListener('click', function () {

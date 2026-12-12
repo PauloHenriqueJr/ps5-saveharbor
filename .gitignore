@@ -7,3 +7,5 @@ __pycache__/
 
 # Google OAuth client, never committed
 gdrive_credentials.mk
+
+saveharbor.elf

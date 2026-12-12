@@ -41,7 +41,7 @@ printf 'backup_interval_seconds=1\n%s/src/\n' "$T" > "$T/mnt/usb2/backup.conf"
 start
 wait_log "Backup complete"
 page=$(curl -s "$URL/")
-check "page served" "has \"\$page\" '<title>PS5SavesBackup</title>'"
+check "page served" "has \"\$page\" '<title>SaveHarbor</title>'"
 st=$(curl -s "$URL/api/status")
 check "status: app name" "has \"\$st\" '\"app\":\"PS5SavesBackup\"'"
 check "status: running" "has \"\$st\" '\"state\":\"running\"'"
