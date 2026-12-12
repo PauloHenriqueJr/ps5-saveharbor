@@ -10,7 +10,7 @@ SaveHarbor é um fork independente do [PS5SavesBackup de Sabissimo](https://gith
 - Para testar a interface com dados simulados, execute `node tests/dashboard.cjs` com Playwright e Chrome instalados.
 - Seleção da partição USB pelo painel. O marcador existente continua sendo reconhecido.
 - **Google Drive** é opcional e requer um build com credenciais OAuth do tipo TVs and Limited Input devices. As releases padrão funcionam com USB e explicam essa limitação no painel.
-- O painel abre em `http://IP-DO-PS5:9056/`. Baixe `saveharbor.elf` e seu SHA-256 em [Releases](https://github.com/PauloHenriqueJr/ps5-saveharbor/releases). Cada atualização na branch principal também gera um artefato em Actions.
+- O painel abre em `http://IP-DO-PS5:9056/`. Baixe `SaveHarbor_vX.Y.Z.elf` e seu SHA-256 em [Releases](https://github.com/PauloHenriqueJr/ps5-saveharbor/releases). Cada atualização na branch principal também gera um artefato em Actions.
 
 ## Documentação do projeto de origem
 
@@ -31,7 +31,7 @@ PS5SavesBackup is a background payload that keeps copies of your game saves and 
 # Quick start
 
 1. Plug in a USB drive with an exFAT partition that has room for your saves.
-2. Push `saveharbor.elf` to your PS5 with a network loader or an autoloader.
+2. Push `SaveHarbor_vX.Y.Z.elf` to your PS5 with a network loader or an autoloader.
 3. A notification shows the address of the settings page, for example `http://192.168.1.23:9056/`. On a first run without any configuration the payload also opens it in the console browser.
 4. On the page: pick the backup partition, enable PS4/PS5 saves, add any extra paths, save.
 
@@ -182,7 +182,7 @@ Open the source directory, then run:
 make
 ```
 
-The compiled payload is `saveharbor.elf`.
+The compiled payload is `SaveHarbor_vX.Y.Z.elf`.
 
 **Google Drive sign-in** needs an OAuth client of the "TVs and Limited Input devices" type from the [Google Cloud console](https://console.cloud.google.com) (enable the Google Drive API, configure the consent screen with the `drive.file` scope and publish it, then create the client). The client id and secret are compiled into the payload; they are not in the repository. Either pass them to make:
 

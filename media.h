@@ -7,7 +7,7 @@
 #define MEDIA_ROOT "/user/app/"
 int sceAppInstUtilInitialize(void);
 int sceAppInstUtilTerminate(void);
-int sceAppInstUtilAppInstallTitleDir(const char *, const char *, void *);
+typedef int (*media_register_fn)(const char *, const char *, void *);
 #endif
 #define MEDIA_DIR MEDIA_ROOT MEDIA_ID
 #define MEDIA_SYS MEDIA_DIR "/sce_sys"
@@ -61,7 +61,14 @@ media_install(void) {
 #else
   int rc = sceAppInstUtilInitialize();
   if(!rc) {
-    rc = sceAppInstUtilAppInstallTitleDir(MEDIA_ID, MEDIA_ROOT, NULL);
+    /* Optional per-title API, as used by the Payload Manager launcher.
+     * Do not make the entire backup service depend on its availability. */
+    uint32_t handle;
+    media_register_fn register_title = NULL;
+    if(!kernel_dynlib_handle(-1, "libSceAppInstUtil.sprx", &handle))
+      register_title = (media_register_fn)kernel_dynlib_resolve(-1, handle, "Wudg3Xe3heE");
+    rc = register_title ? register_title(MEDIA_ID, MEDIA_ROOT, NULL) : -1;
+    if(!register_title) logq("Media: per-title registration unavailable");
     sceAppInstUtilTerminate();
   }
 #endif
