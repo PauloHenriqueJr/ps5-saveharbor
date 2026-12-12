@@ -75,6 +75,26 @@ const assert = require('node:assert/strict');
     online=true;
     await page.click('[href="#status"]');
     await page.waitForSelector('#offline',{state:'hidden'});
+    // A browser fragment change resets focus to the document on Chrome.
+    await page.evaluate(()=>{
+      window.press=-1;
+      Object.defineProperty(navigator,'getGamepads',{value:()=>[{
+        mapping:'standard',axes:[0,0],
+        buttons:Array.from({length:16},(_,i)=>({pressed:window.press===i}))
+      }]});
+    });
+    await page.click('#padToggle');
+    async function frame(key){
+      await page.evaluate(i=>new Promise(resolve=>{
+        window.press=i;
+        requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()));
+      }),key);
+    }
+    await frame(-1);
+    for(const key of [5,4,12,0,13,0]){
+      await frame(key); await frame(-1);
+    }
+    await page.waitForSelector('html[lang=es]');
     assert.deepEqual(errors,[]);
     console.log('Dashboard OK');
   } finally {await browser.close();}

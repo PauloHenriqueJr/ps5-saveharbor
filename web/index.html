@@ -560,6 +560,7 @@
       if (active) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
+    if (padMode) current.focus();
   }
   window.addEventListener('hashchange', showSection);
   showSection();
