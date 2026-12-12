@@ -48,12 +48,17 @@ jobs:
             [[ "$GDRIVE_CLIENT_SECRET" =~ ^[A-Za-z0-9._-]+$ ]]
           fi
           make
-          file saveharbor.elf
-          sha256sum saveharbor.elf > saveharbor.elf.sha256
+          set -- SaveHarbor_v*.elf
+          test "$#" -eq 1 && test -f "$1" || exit 1
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$1" = "SaveHarbor_${GITHUB_REF_NAME}.elf"
+          fi
+          file "$1"
+          sha256sum "$1" > "$1.sha256"
       - uses: actions/upload-artifact@v4
         with:
           name: saveharbor-ps5
           path: |
-            saveharbor.elf
-            saveharbor.elf.sha256
+            SaveHarbor_v*.elf
+            SaveHarbor_v*.elf.sha256
           if-no-files-found: error

@@ -4,7 +4,11 @@ ifdef PS5_PAYLOAD_SDK
 include $(PS5_PAYLOAD_SDK)/toolchain/prospero.mk
 endif
 
-ELF    := saveharbor.elf
+VERSION := $(shell awk '$$2 == "APP_VERSION" {gsub(/"/,"",$$3); print $$3}' main.c)
+ifeq ($(strip $(VERSION)),)
+$(error APP_VERSION missing in main.c)
+endif
+ELF := SaveHarbor_$(VERSION).elf
 CFLAGS := -O2 -Wall -Wextra -Werror
 
 # Google OAuth client for the Drive sign-in ("TVs and Limited Input devices"
@@ -16,15 +20,15 @@ GDRIVE_CLIENT_ID     ?=
 GDRIVE_CLIENT_SECRET ?=
 CREDENTIAL_FLAGS := -DGDRIVE_CLIENT_ID='"$(GDRIVE_CLIENT_ID)"' -DGDRIVE_CLIENT_SECRET='"$(GDRIVE_CLIENT_SECRET)"'
 CFLAGS += $(CREDENTIAL_FLAGS)
-LDLIBS := -lSceFsInternalForVsh -lSceNotification -lSceSystemService -lSceUserService \
+LDLIBS := -lSceFsInternalForVsh -lSceNotification -lSceAppInstUtil -lSceSystemService -lSceUserService \
           -lSceNet -lSceSsl -lSceHttp2 -lpthread
 
-HEADERS := notification_icon.h backup_progress.h title_activity.h change_index.h \
+HEADERS := media.h notification_icon.h backup_progress.h title_activity.h change_index.h \
            usb_storage.h settings.h http_client.h gdrive.h web_ui.h restore.h web_page.h
 
 all: $(ELF)
 
-$(ELF): main.c $(HEADERS)
+$(ELF): Makefile main.c $(HEADERS)
 ifndef PS5_PAYLOAD_SDK
 	$(error Set PS5_PAYLOAD_SDK to your installed ps5-payload-sdk directory)
 endif

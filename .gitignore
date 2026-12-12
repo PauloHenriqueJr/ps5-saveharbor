@@ -9,3 +9,6 @@ __pycache__/
 gdrive_credentials.mk
 
 saveharbor.elf
+
+SaveHarbor_v*.elf
+SaveHarbor_v*.elf.sha256
