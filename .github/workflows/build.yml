@@ -2,7 +2,7 @@ name: Build SaveHarbor
 
 on:
   push:
-    branches: [main, 'codex/console-experience']
+    branches: [main, 'codex/console-experience', 'codex/media-shortcut']
     tags: ['v*']
   workflow_dispatch:
 
@@ -18,6 +18,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y clang-18 libcurl4-openssl-dev
+      - name: Test isolated shortcut registration
+        run: make test-media HOST_CC=clang-18
       - name: Run host tests
         run: make test HOST_CC=clang-18
 
@@ -61,4 +63,19 @@ jobs:
           path: |
             SaveHarbor_v*.elf
             SaveHarbor_v*.elf.sha256
+          if-no-files-found: error
+
+      - name: Build isolated Media installer
+        if: github.ref == 'refs/heads/codex/media-shortcut'
+        run: |
+          export LLVM_CONFIG=/usr/bin/llvm-config-18
+          make media
+          sha256sum SaveHarborMedia_v*.elf > SaveHarborMedia.sha256
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/codex/media-shortcut'
+        with:
+          name: media-experimental
+          path: |
+            SaveHarborMedia_v*.elf
+            SaveHarborMedia.sha256
           if-no-files-found: error

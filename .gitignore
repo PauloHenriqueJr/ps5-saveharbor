@@ -12,3 +12,6 @@ saveharbor.elf
 
 SaveHarbor_v*.elf
 SaveHarbor_v*.elf.sha256
+
+SaveHarborMedia_v*.elf
+SaveHarborMedia.sha256

@@ -70,4 +70,17 @@ test: $(HOST_BIN)
 
 .PHONY: all clean test
 clean:
-	rm -f $(ELF) $(HOST_BIN)
+	rm -f $(ELF) $(HOST_BIN) $(MEDIA_ELF)
+
+# Instalador opcional. O serviço de backup não depende dele.
+MEDIA_ELF := SaveHarborMedia_$(VERSION).elf
+.PHONY: media test-media
+media: $(MEDIA_ELF)
+$(MEDIA_ELF): media_installer.c notification_icon.h Makefile
+ifndef PS5_PAYLOAD_SDK
+	$(error Set PS5_PAYLOAD_SDK to your installed ps5-payload-sdk directory)
+endif
+	$(CC) -Os -Wall -Wextra -Werror media_installer.c -lSceIpmi -lSceAppInstUtil -o $@
+
+test-media:
+	HOST_CC="$(HOST_CC)" python3 tests/media.py
