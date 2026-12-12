@@ -75,17 +75,21 @@ jobs:
         with:
           name: saveharbor-ps5
           path: dist
-      - name: Publish pre-release
+      - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           tag="${GITHUB_REF_NAME}"
+          flags="--latest"
+          if [[ "$tag" == v0.* || "$tag" == *-* ]]; then
+            flags="--prerelease"
+          fi
           if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$tag" -R "$GITHUB_REPOSITORY" dist/SaveHarbor_*.elf dist/SaveHarbor_*.elf.sha256 --clobber
-            gh release edit "$tag" -R "$GITHUB_REPOSITORY" --title "SaveHarbor ${tag}" --notes-file RELEASE_NOTES.md
+            gh release edit "$tag" -R "$GITHUB_REPOSITORY" --title "SaveHarbor ${tag}" --notes-file RELEASE_NOTES.md $flags
           else
             gh release create "$tag" -R "$GITHUB_REPOSITORY" dist/SaveHarbor_*.elf dist/SaveHarbor_*.elf.sha256 \
               --title "SaveHarbor ${tag}" \
-              --prerelease \
-              --notes-file RELEASE_NOTES.md
+              --notes-file RELEASE_NOTES.md \
+              $flags
           fi

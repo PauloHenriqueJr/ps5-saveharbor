@@ -21,7 +21,9 @@
 - **Painel web completo na porta `9056`:** acessível pela aba Mídia no PS5 ou por qualquer celular, tablet ou computador na mesma rede em `http://<IP-do-PS5>:9056/`, com seis abas independentes (**Resumo**, **USB de backup**, **Google Drive**, **Configurações**, **Restaurar** e **Log**).
 - **Multi-idioma integrado (8 idiomas):** seletor de idioma em **Português (Brasil)**, **English**, **Español**, **Français**, **Deutsch**, **Italiano**, **日本語** e **简体中文**. O idioma escolhido é salvo no console e aplicado automaticamente a todas as notificações do PS5 (padrão inicial em Português do Brasil).
 - **Backup incremental inteligente:** copia apenas o que mudou para o SSD/pendrive USB selecionado (identificado por marcador `PS5SavesBackup.id`, sem risco de gravar em outro disco), adiando jogos em execução e tentando novamente assim que o jogo fecha.
+- **Nome real dos jogos, busca e download em `.zip`:** a aba **Restaurar** exibe o título real dos jogos de PS5/PS4, oferece busca e filtro por plataforma e permite **baixar qualquer save em `.zip`** direto no celular ou PC pela rede local.
 - **Snapshots diários e restauração:** mantenha até 10 snapshots diários em `<usb>/backup_daily/YYYY-MM-DD` e restaure saves de PS4/PS5 direto pelo painel.
+- **Pausar/Retomar, modo discreto e logs exportáveis:** pause ou retome o backup pelo painel, ative o **modo discreto** para ocultar notificações durante a jogatina e filtre, copie ou baixe o log em `.txt`.
 - **Suporte a controle (DualSense / Gamepad API) e sons opcionais** na interface.
 - **Envio opcional para o Google Drive:** suporta autenticação OAuth (*TVs and Limited Input devices*) em compilações com credenciais configuradas.
 

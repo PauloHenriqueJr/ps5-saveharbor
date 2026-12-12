@@ -43,7 +43,8 @@ progress_worker(void *arg) {
     if(rc != ETIMEDOUT) break;
     unsigned percent = progress_percent_locked();
     pthread_mutex_unlock(&progress_mutex);
-    notify("Backing up... (%u%%)", percent);
+    if(!g_quiet_notifications)
+      notify("Backing up... (%u%%)", percent);
     pthread_mutex_lock(&progress_mutex);
   }
   pthread_mutex_unlock(&progress_mutex);

@@ -175,7 +175,7 @@ int sceNotificationSend(int user_id, bool is_logged, const char *payload);
 #define NOTIFICATION_ICON_PATH NOTIFICATION_ICON_DIR "/saveharbor.png"
 
 #define APP_NAME    "SaveHarbor"
-#define APP_VERSION "v0.3.1"
+#define APP_VERSION "v1.0.0"
 
 static int mkdir_p(const char *path);
 
@@ -615,6 +615,8 @@ static int g_game_abort = 0;      /* abort this save image only */
 static int g_backup_busy = 0;     /* one activity warning per copying pass */
 static int g_legacy = 0;          /* settings come from backup.conf on the USB */
 static int g_gdrive_enabled = 0;  /* gdrive_enabled=true in the settings */
+static int g_quiet_notifications = 0; /* quiet_notifications=true in the settings */
+static volatile int g_user_paused = 0; /* paused from the dashboard */
 static char g_gdrive_folder[256]; /* gdrive_folder= */
 static int g_wake_pipe[2] = {-1, -1}; /* settings page -> main loop */
 static double g_last_watch = 0;
@@ -2211,6 +2213,10 @@ backup_entry(char *line, backup_stats_t *stats) {
     parse_bool(value, &g_gdrive_enabled);
     return;
   }
+  if((value = config_value(line, "quiet_notifications", "quiet_notifications"))) {
+    parse_bool(value, &g_quiet_notifications);
+    return;
+  }
   if((value = config_value(line, "gdrive_folder", "gdrive_folder"))) {
     if(gdrive_folder_valid(value)) snprintf(g_gdrive_folder, sizeof g_gdrive_folder, "%s", value);
     return;
@@ -2721,6 +2727,7 @@ run_cycle(int pending_only) {
   g_game_abort = 0;
   g_watch_game = 0;
   g_gdrive_enabled = 0;
+  g_quiet_notifications = 0;
   g_history_days = DEF_HISTORY_DAYS;
   snprintf(g_gdrive_folder, sizeof g_gdrive_folder, "%s", GDRIVE_DEFAULT_FOLDER);
 
@@ -2747,7 +2754,7 @@ run_cycle(int pending_only) {
   memset(&stats, 0, sizeof stats);
   g_interval = DEF_INTERVAL;
   g_max_game = DEF_GAME_MB * BYTES_PER_MB;
-  g_daily = g_ps4saves = g_ps5saves = g_gdrive_enabled = 0;
+  g_daily = g_ps4saves = g_ps5saves = g_gdrive_enabled = g_quiet_notifications = 0;
   g_history_days = DEF_HISTORY_DAYS;
   snprintf(g_gdrive_folder, sizeof g_gdrive_folder, "%s", GDRIVE_DEFAULT_FOLDER);
   while(fgets(line, sizeof line, f)) {
@@ -3030,6 +3037,7 @@ main(void) {
     if(startup) {
       settings_load(DATA_CONF, startup);
       opened = startup->open_panel;
+      g_quiet_notifications = startup->quiet_notifications;
       settings_free(startup);
       if(opened) web_open_browser(url);
     }
@@ -3107,6 +3115,13 @@ main(void) {
         ready = 0;
         continue;
       }
+    }
+
+    if(g_user_paused) {
+      ui_set_state("paused", "Paused by user");
+      ui_set_due(0);
+      due = now_seconds() + SLICE_SEC * 3;
+      continue;
     }
 
     started = now_seconds();

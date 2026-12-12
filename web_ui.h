@@ -312,6 +312,7 @@ static void job_status_json(jw_t *w);
 static int restore_source_valid(const char *source);
 static void list_saves_json(jw_t *w);
 static void list_paths_json(jw_t *w);
+static int media_reinstall(void);
 
 
 /* ------------------------------------------------------------------------
@@ -515,6 +516,9 @@ api_status(int c) {
   pthread_mutex_unlock(&ui_mutex);
   jw_field_bool(&w, "settings_file", !stat(DATA_CONF, &st) && S_ISREG(st.st_mode), 1);
   jw_field_str(&w, "settings_path", DATA_CONF, 1);
+  jw_field_bool(&w, "paused_by_user", g_user_paused != 0, 1);
+  jw_field_bool(&w, "quiet_notifications", g_quiet_notifications != 0, 1);
+  jw_field_num(&w, "deferred_count", pending_count_all(), 1);
   jw_field_str(&w, "url", url, 1);
   jw_raw(&w, "}");
   web_json(c, "200 OK", &w);
@@ -554,6 +558,7 @@ api_config_get(int c) {
   jw_field_num(&w, "history_days", s->history_days, 1);
   jw_field_str(&w, "usb_id", s->usb_id, 1);
   jw_field_bool(&w, "open_panel", s->open_panel, 1);
+  jw_field_bool(&w, "quiet_notifications", s->quiet_notifications, 1);
   jw_field_bool(&w, "gdrive", s->gdrive, 1);
   jw_field_str(&w, "gdrive_folder", s->gdrive_folder, 1);
   jw_raw(&w, ",\"paths\":[");
@@ -854,6 +859,241 @@ api_log(int c) {
 
 
 static void
+api_pause(int c, const char *body) {
+  int paused = form_flag(body, "paused");
+  g_user_paused = paused ? 1 : 0;
+  logq("%s", g_user_paused ? "Backup paused by user" : "Backup resumed by user");
+  ui_wake();
+  web_message(c, "200 OK", "ok", g_user_paused ? "Backup paused" : "Backup resumed");
+}
+
+
+static void
+api_media_reinstall(int c) {
+  if(media_reinstall() == 0) {
+    web_message(c, "200 OK", "ok", "Media shortcut updated");
+  } else {
+    web_message(c, "500 Internal Server Error", "error", "Could not update Media shortcut");
+  }
+}
+
+
+/* Minimal streaming ZIP (STORE method 0 + IEEE CRC32) for direct browser save download. */
+static uint32_t
+zip_crc32_update(uint32_t crc, const unsigned char *buf, size_t len) {
+  crc = ~crc;
+  for(size_t i = 0; i < len; i++) {
+    crc ^= buf[i];
+    for(int b = 0; b < 8; b++)
+      crc = (crc >> 1) ^ (0xEDB88320U & (uint32_t)(-(int32_t)(crc & 1U)));
+  }
+  return ~crc;
+}
+
+static void
+zip_put16(unsigned char *p, uint16_t v) {
+  p[0] = (unsigned char)(v & 0xff);
+  p[1] = (unsigned char)((v >> 8) & 0xff);
+}
+
+static void
+zip_put32(unsigned char *p, uint32_t v) {
+  p[0] = (unsigned char)(v & 0xff);
+  p[1] = (unsigned char)((v >> 8) & 0xff);
+  p[2] = (unsigned char)((v >> 16) & 0xff);
+  p[3] = (unsigned char)((v >> 24) & 0xff);
+}
+
+typedef struct zip_entry {
+  char     name[320];
+  uint32_t crc;
+  uint32_t size;
+  uint32_t offset;
+} zip_entry_t;
+
+typedef struct zip_stream {
+  int          sock;
+  uint32_t     offset;
+  zip_entry_t *entries;
+  size_t       count;
+  size_t       cap;
+  int          err;
+} zip_stream_t;
+
+static int
+zip_write(zip_stream_t *z, const void *data, size_t len) {
+  if(z->err) return -1;
+  if(web_write_all(z->sock, data, len)) { z->err = 1; return -1; }
+  z->offset += (uint32_t)len;
+  return 0;
+}
+
+static void
+zip_add_file(zip_stream_t *z, const char *fullpath, const char *relname) {
+  struct stat st;
+  if(z->err || stat(fullpath, &st) || !S_ISREG(st.st_mode)) return;
+  if((uint64_t)st.st_size > 0x7fffffffULL) return;
+  size_t nlen = strlen(relname);
+  if(!nlen || nlen >= sizeof z->entries[0].name) return;
+
+  unsigned char *io = malloc(65536);
+  if(!io) { z->err = 1; return; }
+  int fd = open(fullpath, O_RDONLY);
+  if(fd < 0) { free(io); return; }
+
+  uint32_t crc = 0;
+  uint32_t total = 0;
+  for(;;) {
+    ssize_t n = read(fd, io, 65536);
+    if(n < 0 && errno == EINTR) continue;
+    if(n <= 0) break;
+    crc = zip_crc32_update(crc, io, (size_t)n);
+    total += (uint32_t)n;
+  }
+  if(lseek(fd, 0, SEEK_SET) < 0) { close(fd); free(io); z->err = 1; return; }
+
+  if(z->count == z->cap) {
+    size_t ncap = z->cap ? z->cap * 2 : 32;
+    zip_entry_t *ne = realloc(z->entries, ncap * sizeof *ne);
+    if(!ne) { close(fd); free(io); z->err = 1; return; }
+    z->entries = ne;
+    z->cap = ncap;
+  }
+  zip_entry_t *e = &z->entries[z->count++];
+  snprintf(e->name, sizeof e->name, "%s", relname);
+  e->crc = crc;
+  e->size = total;
+  e->offset = z->offset;
+
+  unsigned char lh[30];
+  memset(lh, 0, sizeof lh);
+  zip_put32(lh + 0, 0x04034b50U);
+  zip_put16(lh + 4, 20);
+  zip_put16(lh + 6, 0x0800); /* UTF-8 */
+  zip_put16(lh + 8, 0);      /* STORE */
+  zip_put32(lh + 14, crc);
+  zip_put32(lh + 18, total);
+  zip_put32(lh + 22, total);
+  zip_put16(lh + 26, (uint16_t)nlen);
+  zip_write(z, lh, sizeof lh);
+  zip_write(z, relname, nlen);
+
+  uint32_t sent = 0;
+  while(!z->err && sent < total) {
+    size_t want = total - sent > 65536 ? 65536 : (size_t)(total - sent);
+    ssize_t n = read(fd, io, want);
+    if(n < 0 && errno == EINTR) continue;
+    if(n <= 0) { z->err = 1; break; }
+    zip_write(z, io, (size_t)n);
+    sent += (uint32_t)n;
+  }
+  close(fd);
+  free(io);
+}
+
+static void
+zip_walk_dir(zip_stream_t *z, const char *dir, const char *prefix, int depth) {
+  if(z->err || depth > 12) return;
+  DIR *d = opendir(dir);
+  if(!d) return;
+  struct dirent *dp;
+  while(!z->err && (dp = readdir(d))) {
+    if(!strcmp(dp->d_name, ".") || !strcmp(dp->d_name, "..") || !strcmp(dp->d_name, ".image_stamp"))
+      continue;
+    char full[PATH_MAX], rel[320];
+    if(snprintf(full, sizeof full, "%s/%s", dir, dp->d_name) >= (int)sizeof full) continue;
+    if(prefix[0]) {
+      if(snprintf(rel, sizeof rel, "%s/%s", prefix, dp->d_name) >= (int)sizeof rel) continue;
+    } else {
+      if(snprintf(rel, sizeof rel, "%s", dp->d_name) >= (int)sizeof rel) continue;
+    }
+    struct stat st;
+    if(lstat(full, &st)) continue;
+    if(S_ISDIR(st.st_mode)) zip_walk_dir(z, full, rel, depth + 1);
+    else if(S_ISREG(st.st_mode)) zip_add_file(z, full, rel);
+  }
+  closedir(d);
+}
+
+static void
+api_restore_download(int c, const char *query) {
+  char ps[8], uid[64], title[16], save[256], source[160], sdir[PATH_MAX];
+  struct stat st;
+
+  form_get(query, "ps", ps, sizeof ps);
+  form_get(query, "uid", uid, sizeof uid);
+  form_get(query, "title", title, sizeof title);
+  form_get(query, "save", save, sizeof save);
+  form_get(query, "source", source, sizeof source);
+
+  if((strcmp(ps, "ps4") && strcmp(ps, "ps5")) || !is_hex_name(uid) || !title_valid(title) ||
+     !save[0] || strchr(save, '/') || save[0] == '.' || !restore_source_valid(source) ||
+     !g_backup_root[0]) {
+    web_message(c, "400 Bad Request", "error", "invalid save download request");
+    return;
+  }
+  if(!source[0]) {
+    snprintf(sdir, sizeof sdir, "%s/saves/%s/%s/%s/%s", g_backup_root, ps, uid, title, save);
+  } else if(!strncmp(source, "daily/", 6)) {
+    snprintf(sdir, sizeof sdir, "%s/%s/saves/%s/%s/%s/%s", g_daily_root, source + 6, ps, uid, title, save);
+  } else if(!strncmp(source, "history/", 8)) {
+    snprintf(sdir, sizeof sdir, "%s/history/saves/%s/%s/%s/%s/%s", g_backup_root, ps, uid, title, save, source + 8);
+  } else {
+    web_message(c, "400 Bad Request", "error", "invalid source");
+    return;
+  }
+  if(stat(sdir, &st) || !S_ISDIR(st.st_mode)) {
+    web_message(c, "404 Not Found", "error", "save not found in backup");
+    return;
+  }
+
+  char head[512];
+  int hlen = snprintf(head, sizeof head,
+    "HTTP/1.1 200 OK\r\n"
+    "Content-Type: application/zip\r\n"
+    "Content-Disposition: attachment; filename=\"%s_%s.zip\"\r\n"
+    "Cache-Control: no-store\r\n"
+    "Connection: close\r\n\r\n", title, save);
+  if(hlen < 0 || (size_t)hlen >= sizeof head || web_write_all(c, head, (size_t)hlen)) return;
+
+  zip_stream_t z;
+  memset(&z, 0, sizeof z);
+  z.sock = c;
+  zip_walk_dir(&z, sdir, "", 0);
+
+  uint32_t cd_start = z.offset;
+  for(size_t i = 0; i < z.count && !z.err; i++) {
+    zip_entry_t *e = &z.entries[i];
+    size_t nlen = strlen(e->name);
+    unsigned char ch[46];
+    memset(ch, 0, sizeof ch);
+    zip_put32(ch + 0, 0x02014b50U);
+    zip_put16(ch + 4, 20);
+    zip_put16(ch + 6, 20);
+    zip_put16(ch + 8, 0x0800);
+    zip_put16(ch + 10, 0);
+    zip_put32(ch + 16, e->crc);
+    zip_put32(ch + 20, e->size);
+    zip_put32(ch + 24, e->size);
+    zip_put16(ch + 28, (uint16_t)nlen);
+    zip_put32(ch + 42, e->offset);
+    zip_write(&z, ch, sizeof ch);
+    zip_write(&z, e->name, nlen);
+  }
+  uint32_t cd_size = z.offset - cd_start;
+  unsigned char eocd[22];
+  memset(eocd, 0, sizeof eocd);
+  zip_put32(eocd + 0, 0x06054b50U);
+  zip_put16(eocd + 8, (uint16_t)z.count);
+  zip_put16(eocd + 10, (uint16_t)z.count);
+  zip_put32(eocd + 12, cd_size);
+  zip_put32(eocd + 16, cd_start);
+  zip_write(&z, eocd, sizeof eocd);
+  free(z.entries);
+}
+
+
+static void
 api_language_set(int c, const char *body) {
   char code[16];
   if(!form_get(body, "language", code, sizeof code) ||
@@ -909,6 +1149,12 @@ web_handle(int c) {
   } else if(!strcmp(method, "POST") && !strcmp(path, "/api/backup")) {
     ui_wake();
     web_message(c, "200 OK", "ok", "Backup pass requested");
+  } else if(!strcmp(method, "POST") && !strcmp(path, "/api/pause")) {
+    api_pause(c, body);
+  } else if(!strcmp(method, "POST") && !strcmp(path, "/api/media/reinstall")) {
+    api_media_reinstall(c);
+  } else if(!strcmp(method, "GET") && !strncmp(path, "/api/restore/download?", 22)) {
+    api_restore_download(c, path + 22);
   } else if(!strcmp(method, "GET") && !strcmp(path, "/api/gdrive/status")) {
     api_gdrive_status(c);
   } else if(!strcmp(method, "POST") && !strcmp(path, "/api/gdrive/connect")) {

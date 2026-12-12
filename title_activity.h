@@ -252,7 +252,10 @@ pending_defer(const char *uid, const char *title, int ps5) {
     p->ps5 = ps5;
     p->next = pending_titles;
     pending_titles = p;
-    notify("Save backup postponed (%s).", title);
+    if(!g_quiet_notifications)
+      notify("Save backup postponed (%s).", title);
+    else
+      logq("Save backup postponed (%s).", title);
   }
   p->ready = 0;
   p->retry_at = 0;
@@ -269,6 +272,13 @@ pending_remove(const char *uid, const char *title, int ps5) {
     }
     link = &p->next;
   }
+}
+
+static int
+pending_count_all(void) {
+  int n = 0;
+  for(pending_title_t *p = pending_titles; p; p = p->next) n++;
+  return n;
 }
 
 static void

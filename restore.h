@@ -659,6 +659,71 @@ list_versions_json(jw_t *w, const char *ps, const char *uid, const char *title, 
 }
 
 
+/* Best-effort lookup of the game title from /user/appmeta/<title_id>/.
+ * Supports PS5 param.json (titleName) and PS4 param.sfo (TITLE). */
+static void
+resolve_game_name(const char *title, char *out, size_t len) {
+  char path[PATH_MAX];
+  out[0] = 0;
+#ifndef BACKUP_HOST_TEST
+  const char *meta_root = "/user/appmeta";
+#else
+  const char *meta_root = getenv("TEST_APPMETA_ROOT");
+  if(!meta_root || !*meta_root) return;
+#endif
+  /* 1) PS5: /user/appmeta/<TITLE_ID>/param.json */
+  if(snprintf(path, sizeof path, "%s/%s/param.json", meta_root, title) < (int)sizeof path) {
+    FILE *f = fopen(path, "r");
+    if(f) {
+      char *buf = malloc(65536);
+      if(buf) {
+        size_t n = fread(buf, 1, 65535, f);
+        buf[n] = 0;
+        if(json_str(buf, "titleName", out, len) && out[0]) {
+          free(buf);
+          fclose(f);
+          return;
+        }
+        free(buf);
+      }
+      fclose(f);
+    }
+  }
+  /* 2) PS4: /user/appmeta/<TITLE_ID>/param.sfo (PSF binary table) */
+  if(snprintf(path, sizeof path, "%s/%s/param.sfo", meta_root, title) < (int)sizeof path) {
+    FILE *f = fopen(path, "rb");
+    if(f) {
+      unsigned char *buf = malloc(65536);
+      if(buf) {
+        size_t n = fread(buf, 1, 65536, f);
+        if(n >= 20 && buf[0] == 0x00 && buf[1] == 'P' && buf[2] == 'S' && buf[3] == 'F') {
+          uint32_t key_off = (uint32_t)buf[8] | ((uint32_t)buf[9] << 8) | ((uint32_t)buf[10] << 16) | ((uint32_t)buf[11] << 24);
+          uint32_t val_off = (uint32_t)buf[12] | ((uint32_t)buf[13] << 8) | ((uint32_t)buf[14] << 16) | ((uint32_t)buf[15] << 24);
+          uint32_t count = (uint32_t)buf[16] | ((uint32_t)buf[17] << 8) | ((uint32_t)buf[18] << 16) | ((uint32_t)buf[19] << 24);
+          for(uint32_t i = 0; i < count && 20 + (i + 1) * 16 <= n; i++) {
+            const unsigned char *e = buf + 20 + i * 16;
+            uint16_t k = (uint16_t)(e[0] | (e[1] << 8));
+            uint32_t dlen = (uint32_t)e[4] | ((uint32_t)e[5] << 8) | ((uint32_t)e[6] << 16) | ((uint32_t)e[7] << 24);
+            uint32_t doff = (uint32_t)e[12] | ((uint32_t)e[13] << 8) | ((uint32_t)e[14] << 16) | ((uint32_t)e[15] << 24);
+            if((size_t)key_off + k + 6 <= n && !strcmp((const char *)(buf + key_off + k), "TITLE") &&
+               (size_t)val_off + doff < n) {
+              size_t avail = n - (size_t)val_off - doff;
+              size_t take = dlen < avail ? dlen : avail;
+              if(take >= len) take = len - 1;
+              memcpy(out, buf + val_off + doff, take);
+              out[take] = 0;
+              break;
+            }
+          }
+        }
+        free(buf);
+      }
+      fclose(f);
+    }
+  }
+}
+
+
 /* JSON array of the saves in the backup, with slot and activity state. */
 static void
 list_saves_json(jw_t *w) {
@@ -681,10 +746,11 @@ list_saves_json(jw_t *w) {
       snprintf(udir, sizeof udir, "%s/%s", base, ud->d_name);
       if(!(titles = opendir(udir))) continue;
       while((td = readdir(titles))) {
-        char tdir[PATH_MAX];
+        char tdir[PATH_MAX], game_name[160];
         struct dirent *sd;
         DIR *saves;
         if(!title_valid(td->d_name)) continue;
+        resolve_game_name(td->d_name, game_name, sizeof game_name);
         snprintf(tdir, sizeof tdir, "%s/%s", udir, td->d_name);
         if(!(saves = opendir(tdir))) continue;
         while((sd = readdir(saves))) {
@@ -705,6 +771,7 @@ list_saves_json(jw_t *w) {
           jw_field_str(w, "ps", ps[p], 0);
           jw_field_str(w, "uid", ud->d_name, 1);
           jw_field_str(w, "title", td->d_name, 1);
+          jw_field_str(w, "game_name", game_name, 1);
           jw_field_str(w, "save", sd->d_name, 1);
           jw_field_num(w, "files", files, 1);
           jw_field_num(w, "bytes", (long long)bytes, 1);
