@@ -991,7 +991,43 @@ web_start(void) {
 }
 
 
-/* Opens the settings page in the console browser (first run only). */
+/* A second launch must not stop the existing service, even if its UI is busy. */
+static int
+web_existing_panel(void) {
+  struct sockaddr_in addr;
+  struct timeval limit = {2, 0};
+  static const char request[] = "GET /api/status HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n";
+  static const char prefix[] = "{\"app\":\"SaveHarbor\",";
+  int s = socket(AF_INET, SOCK_STREAM, 0), found = 0;
+  if(s < 0) return 0;
+  memset(&addr, 0, sizeof addr);
+  addr.sin_family = AF_INET;
+  addr.sin_port = htons(WEB_PORT);
+  addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  if(!setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof limit) &&
+     !setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, &limit, sizeof limit) &&
+     !connect(s, (struct sockaddr *)&addr, sizeof addr) &&
+     !web_write_all(s, request, sizeof request - 1)) {
+    char buf[512];
+    size_t used = 0;
+    for(int i = 0; i < 8 && used < sizeof buf - 1; i++) {
+      ssize_t n = recv(s, buf + used, sizeof buf - 1 - used, 0);
+      if(n <= 0) break;
+      used += (size_t)n;
+      buf[used] = 0;
+      char *body = strstr(buf, "\r\n\r\n");
+      if(body && strlen(body + 4) >= sizeof prefix - 1) {
+        found = !strncmp(buf, "HTTP/1.1 200 ", 13) &&
+                !strncmp(body + 4, prefix, sizeof prefix - 1);
+        break;
+      }
+    }
+  }
+  close(s);
+  return found;
+}
+
+/* Opens the settings page in the console browser. */
 #ifndef BACKUP_HOST_TEST
 int sceUserServiceInitialize(void *);
 int sceSystemServiceLaunchWebBrowser(const char *uri, void *);

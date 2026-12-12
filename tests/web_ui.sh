@@ -40,6 +40,13 @@ echo alpha > "$T/src/a.txt"; echo beta > "$T/src/sub/b.txt"
 printf 'backup_interval_seconds=1\n%s/src/\n' "$T" > "$T/mnt/usb2/backup.conf"
 start
 wait_log "Backup complete"
+if timeout 8 "$BIN" >"$T/reopen.log" 2>&1 &&
+   grep -q "Would open http://127.0.0.1:$PORT/" "$T/reopen.log" &&
+   kill -0 "$PID" && curl -fsS "$URL/api/status" >/dev/null; then
+  ok "second launch opens the existing panel and preserves the first process"
+else
+  bad "second launch failed to preserve the active service"
+fi
 page=$(curl -s "$URL/")
 check "page served" "has \"\$page\" '<title>SaveHarbor</title>'"
 st=$(curl -s "$URL/api/status")

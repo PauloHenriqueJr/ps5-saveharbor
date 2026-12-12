@@ -50,8 +50,7 @@ along with this program; see the file COPYING. If not, see
  * completely or not at all: the size of the whole title id folder is checked
  * against max_title_size_mb, and the USB drive and internal storage are checked for
  * free space, before anything is mounted. The payload keeps running in the
- * background and only copies what changed. Starting it again replaces the
- * instance that is already running.
+ * background and only copies what changed. Starting it again opens the existing dashboard.
  *
  * PS4/PS5 saves are encrypted images. For each image that changed, a COPY of
  * the image is mounted (the original is only ever read), the decrypted files
@@ -2551,50 +2550,22 @@ run_cycle(int pending_only) {
 }
 
 
-/**
- * Make sure only one instance runs. If another instance is listening on the
- * loopback lock port, ask it to quit (by connecting) and take over.
- * Returns the listening socket or -1 if the lock could not be set up.
- **/
+/* Never signal a running backup to stop just to display its dashboard. */
+#define LOCK_BUSY (-2)
 static int
 acquire_lock(void) {
   struct sockaddr_in addr;
-  int one = 1;
-
+  int one = 1, s = socket(AF_INET, SOCK_STREAM, 0);
+  if(s < 0) return -1;
   memset(&addr, 0, sizeof addr);
   addr.sin_family = AF_INET;
   addr.sin_port = htons(LOCK_PORT);
   addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-
-  for(int attempt = 0; attempt < 10; attempt++) {
-    int s = socket(AF_INET, SOCK_STREAM, 0);
-    if(s < 0) {
-      return -1;
-    }
-    setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
-
-    if(!bind(s, (struct sockaddr*)&addr, sizeof addr) && !listen(s, 1)) {
-      return s;
-    }
-    close(s);
-
-    if(errno != EADDRINUSE) {
-      return -1;
-    }
-
-    /* someone holds the port: tell it to quit, then retry */
-    if(attempt == 0) {
-      logq("Replacing running backup instance");
-    }
-    s = socket(AF_INET, SOCK_STREAM, 0);
-    if(s >= 0) {
-      connect(s, (struct sockaddr*)&addr, sizeof addr);
-      close(s);
-    }
-    sleep(1);
-  }
-
-  return -1;
+  setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
+  if(!bind(s, (struct sockaddr*)&addr, sizeof addr) && !listen(s, 1)) return s;
+  int result = errno == EADDRINUSE ? LOCK_BUSY : -1;
+  close(s);
+  return result;
 }
 
 
@@ -2764,6 +2735,11 @@ main(void) {
 
   kernel_set_proc_rootdir(getpid(), kernel_get_root_vnode());
   lock = acquire_lock();
+  if(lock == LOCK_BUSY && web_existing_panel()) {
+    snprintf(url, sizeof url, "http://127.0.0.1:%d/", WEB_PORT);
+    web_open_browser(url);
+    return EXIT_SUCCESS;
+  }
   if(lock < 0) {
     notify("Backup could not start: instance lock unavailable.");
     return EXIT_FAILURE;

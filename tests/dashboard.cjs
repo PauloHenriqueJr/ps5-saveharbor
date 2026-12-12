@@ -42,8 +42,14 @@ const assert = require('node:assert/strict');
       }
     }
     for (const code of ['fr','es','en','pt-BR']){
-      await page.selectOption('#language',code);
-      await page.waitForSelector('#language:enabled');
+      await page.click('#language');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Escape');
+      assert(await page.isHidden('#localeMenu'));
+      await page.click('#language');
+      await page.click('[data-code="'+code+'"]');
+      await page.waitForSelector('#language:not([aria-busy])');
+      assert(await page.isHidden('#localeMenu'));
       assert.equal(await page.getAttribute('html','lang'),code);
       assert.equal(writes.at(-1)[1].get('language'),code);
     }

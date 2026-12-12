@@ -3,6 +3,7 @@
 SaveHarbor é um fork independente do [PS5SavesBackup de Sabissimo](https://github.com/Sabissimo/PS5SavesBackup), baseado no PS5Save de heni0xyz. Mantém a licença GPL-3.0 e a compatibilidade com os backups e a configuração existentes.
 
 - Painel web em português, inglês, espanhol e francês. O idioma escolhido é salvo no console para as notificações. Logs técnicos e mensagens do sistema podem continuar em inglês.
+- Execute o ELF novamente para reabrir o painel no navegador do PS5 enquanto o serviço continua ativo. Para atualizar o ELF, encerre a versão anterior primeiro.
 - Em **Configurações**, ative a abertura automática do painel no navegador do PS5 e salve. A preferência vale a partir da próxima execução. Sem configuração inicial, o painel já tenta abrir sozinho.
 - **Controle e sons** usa um controle conectado ao dispositivo do navegador quando a Gamepad API está disponível. A opção pode ficar indisponível via HTTP na rede local. O painel não captura o controle do PS5. Para digitar, use o teclado.
 - Para testar a interface com dados simulados, execute `node tests/dashboard.cjs` com Playwright e Chrome instalados.
@@ -146,7 +147,7 @@ See [PRIVACY.md](PRIVACY.md): the software stores data only on your console, on 
 
 The settings page listens on port 9056 on the console's LAN address. Like the other PS5 homebrew services (FTP, payload loaders) it has no password: anyone on your home network can open it. The payload connects to the internet only when Google Drive is enabled, and then only to Google's OAuth and Drive API servers over HTTPS (the console's own `libSceHttp2`/`libSceSsl`).
 
-Port 9055 on the loopback interface is used to replace a running instance.
+Port 9055 on loopback prevents duplicate instances. Stop the old service before updating.
 
 ## Credits
 - heni0xyz — [PS5Save](https://github.com/heni0xyz/PS5Save), the project this is based on
