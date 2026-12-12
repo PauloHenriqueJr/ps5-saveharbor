@@ -771,13 +771,13 @@ list_saves_json(jw_t *w) {
           jw_field_str(w, "ps", ps[p], 0);
           jw_field_str(w, "uid", ud->d_name, 1);
           jw_field_str(w, "title", td->d_name, 1);
-          jw_field_str(w, "game_name", game_name, 1);
           jw_field_str(w, "save", sd->d_name, 1);
           jw_field_num(w, "files", files, 1);
           jw_field_num(w, "bytes", (long long)bytes, 1);
           jw_field_num(w, "backed_up", (long long)(stamped ? stamped : newest), 1);
           jw_field_bool(w, "slot_exists", !stat(image, &ist) && S_ISREG(ist.st_mode), 1);
           jw_field_bool(w, "running", ui_title_active(td->d_name), 1);
+          jw_field_str(w, "game_name", game_name, 1);
           jw_raw(w, ",\"versions\":");
           list_versions_json(w, ps[p], ud->d_name, td->d_name, sd->d_name);
           jw_raw(w, "}");
