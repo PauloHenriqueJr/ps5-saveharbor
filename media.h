@@ -7,6 +7,7 @@
 #define MEDIA_ROOT "/user/app/"
 int sceAppInstUtilInitialize(void);
 int sceAppInstUtilTerminate(void);
+int sceAppInstUtilAppInstallAll(void *);
 typedef int (*media_register_fn)(const char *, const char *, void *);
 #endif
 #define MEDIA_DIR MEDIA_ROOT MEDIA_ID
@@ -67,8 +68,12 @@ media_install(void) {
     media_register_fn register_title = NULL;
     if(!kernel_dynlib_handle(-1, "libSceAppInstUtil.sprx", &handle))
       register_title = (media_register_fn)kernel_dynlib_resolve(-1, handle, "Wudg3Xe3heE");
-    rc = register_title ? register_title(MEDIA_ID, MEDIA_ROOT, NULL) : -1;
-    if(!register_title) logq("Media: per-title registration unavailable");
+    if(register_title) {
+      rc = register_title(MEDIA_ID, MEDIA_ROOT, NULL);
+    } else {
+      logq("Media: per-title registration unavailable, falling back to sceAppInstUtilAppInstallAll");
+      rc = sceAppInstUtilAppInstallAll(NULL);
+    }
     sceAppInstUtilTerminate();
   }
 #endif
