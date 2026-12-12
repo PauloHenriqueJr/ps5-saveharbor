@@ -856,7 +856,7 @@ static void
 api_language_set(int c, const char *body) {
   char code[16];
   if(!form_get(body, "language", code, sizeof code) ||
-     (strcmp(code, "en") && strcmp(code, "pt-BR"))) {
+     (strcmp(code, "en") && strcmp(code, "pt-BR") && strcmp(code, "es") && strcmp(code, "fr"))) {
     web_message(c, "400 Bad Request", "error", "Unsupported language");
     return;
   }

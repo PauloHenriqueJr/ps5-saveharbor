@@ -20,8 +20,15 @@
   nav a[aria-current="page"] { color:var(--accent); }
   nav a[aria-current="page"]::after { display:block; content:""; height:2px; margin-top:4px; background:var(--accent); }
   main section[hidden] { display:none; }
-  .language { display:flex; align-items:center; gap:8px; margin:0 0 0 auto; }
-  .language select { background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:6px 8px; font:inherit; }
+  .locale-control { margin-left:auto; display:grid; gap:4px; }
+  .language { position:relative; display:flex; align-items:center; gap:11px; margin:0; padding:8px 13px; border:1px solid var(--line); border-radius:13px; background:#10241f; }
+  .language:focus-within { border-color:var(--accent); }
+  .locale-icon { display:grid; place-items:center; width:32px; height:32px; border-radius:9px; background:#254137; color:var(--accent); font-size:24px; line-height:1; }
+  .locale-field { display:grid; gap:2px; }
+  .locale-label { color:var(--dim); font-size:11px; font-weight:700; }
+  .language select { appearance:none; min-width:160px; min-height:22px; padding:0 23px 0 0; border:0; color:var(--fg); background:transparent; font:inherit; font-weight:650; cursor:pointer; color-scheme:dark; }
+  .language::after { position:absolute; right:14px; bottom:14px; width:7px; height:7px; border:solid var(--accent); border-width:0 2px 2px 0; transform:rotate(45deg); content:""; pointer-events:none; }
+  #languageMessage { color:var(--dim); font-size:12px; }
   main { max-width:1160px; margin:0 auto; padding:16px 24px 48px; display:grid; gap:18px; }
   section { min-width:0; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:22px; overflow-x:auto; }
   h2 { margin:0 0 12px; font-size:22px; letter-spacing:-.035em; }
@@ -35,7 +42,7 @@
   @media (max-width:520px) {
     main { padding-inline:12px; }
     section { padding:16px; }
-    .language { margin-left:0; }
+    .locale-control { margin-left:0; }
   }
   .row { display:flex; flex-wrap:wrap; gap:10px 24px; align-items:center; }
   .kv { color:var(--dim); } .kv b { color:var(--fg); font-weight:600; }
@@ -61,9 +68,15 @@
 </head>
 <body>
 <header><div class="brand"><img width="48" height="48" src="data:image/png;base64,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" alt=""><div><h1>SaveHarbor</h1><span id="version"></span></div></div>
-  <label class="language" for="language"><span data-pt="Idioma">Language</span>
-    <select id="language"><option value="en">English</option><option value="pt-BR">Português (Brasil)</option></select>
-  </label><span id="languageMessage" role="status"></span>
+  <div class="locale-control">
+    <label class="language" for="language">
+      <span class="locale-icon" aria-hidden="true">◎</span>
+      <span class="locale-field"><span class="locale-label" data-pt="Idioma do painel e do PS5">Panel and PS5 language</span>
+        <select id="language"><option value="en">English</option><option value="pt-BR">Português (Brasil)</option><option value="es">Español</option><option value="fr">Français</option></select>
+      </span>
+    </label>
+    <span id="languageMessage" role="status"></span>
+  </div>
 </header>
 <nav id="navigation" aria-label="Sections">
   <a href="#status" data-pt="Resumo">Overview</a>
@@ -207,26 +220,187 @@
     "paused": "pausado",
     "backing up": "fazendo backup"
   };
-  var language = /^pt(?:-|$)/i.test(navigator.language || '') ? 'pt-BR' : 'en';
+  var catalogs = {
+  "pt-BR": {},
+  "es": {
+    "Panel and PS5 language": "Idioma del panel y de PS5",
+    "Overview": "Resumen",
+    "Backup USB": "USB de copia de seguridad",
+    "Settings": "Configuración",
+    "Restore": "Restaurar",
+    "Status": "Estado",
+    "Free": "Libre",
+    "Next pass": "Próxima copia",
+    "Last result": "Último resultado",
+    "Settings file": "Archivo de configuración",
+    "Back up now": "Hacer copia ahora",
+    "Mount point": "Punto de montaje",
+    "State": "Estado",
+    "Free / total": "Libre / total",
+    "Use selected partition": "Usar la partición seleccionada",
+    "Account": "Cuenta",
+    "Sign in to Google": "Iniciar sesión en Google",
+    "Sign out": "Cerrar sesión",
+    "Upload backups to Google Drive": "Enviar copias a Google Drive",
+    "Google Drive folder name": "Nombre de la carpeta de Google Drive",
+    "Save Drive settings": "Guardar ajustes de Drive",
+    "Save settings": "Guardar configuración",
+    "Reload": "Recargar",
+    "Game saves": "Partidas guardadas",
+    "Game": "Juego",
+    "Save": "Partida",
+    "User": "Usuario",
+    "Version": "Versión",
+    "Path": "Ruta",
+    "Files and folders": "Archivos y carpetas",
+    "Download the backup from Google Drive": "Descargar la copia de Google Drive",
+    "Log": "Registro",
+    "Delay between backup passes (seconds, 30–3600)": "Intervalo entre copias (segundos, 30–3600)",
+    "Back up decrypted PS4 saves": "Copiar partidas descifradas de PS4",
+    "Back up decrypted PS5 saves": "Copiar partidas descifradas de PS5",
+    "Maximum combined save size per title (MB, 64–65536)": "Tamaño máximo de partidas por juego (MB, 64–65536)",
+    "Daily snapshots to keep (0–10, 0 = off)": "Copias diarias que se conservan (0–10, 0 = desactivado)",
+    "Days to keep previous versions of game saves (0–30, 0 = off; versions are uploaded to Google Drive too)": "Días para conservar versiones anteriores (0–30, 0 = desactivado). También se envían a Google Drive.",
+    "Files and folders to back up (one absolute path per line)": "Archivos y carpetas para copiar (una ruta absoluta por línea)",
+    "none": "ninguno",
+    " (disconnected)": " (desconectado)",
+    " of ": " de ",
+    "in ": "en ",
+    " (not created yet)": " (aún no existe)",
+    "not available in this build": "no disponible en esta versión",
+    "signed in": "sesión iniciada",
+    "waiting for the code": "esperando el código",
+    "not signed in": "sesión no iniciada",
+    "Last upload: ": "Último envío: ",
+    "up to date": "al día",
+    "not mounted": "no montada",
+    "selected": "seleccionada",
+    "marked (other id)": "marcada (otro ID)",
+    "has backup.conf": "contiene backup.conf",
+    "available": "disponible",
+    "No USB mount points found": "No se encontraron unidades USB",
+    "latest backup (": "última copia (",
+    "game running": "juego abierto",
+    "no save slot on this console": "no hay ranura de guardado",
+    "ready": "listo",
+    "No game saves in the backup": "No hay partidas en la copia",
+    "not in the backup yet": "aún no está en la copia",
+    "application running": "aplicación abierta",
+    "No files configured": "No hay archivos configurados",
+    "Select a mounted partition first": "Selecciona primero una partición montada",
+    "running": "en ejecución",
+    "waiting": "en espera",
+    "paused": "en pausa",
+    "backing up": "haciendo copia",
+    "Console language saved.": "Idioma de la consola guardado.",
+    "Language saved in this browser only.": "El idioma solo se guardó en este navegador.",
+    "Google Drive requires a build with OAuth credentials. Use USB backups with this build.": "Google Drive requiere una compilación con credenciales OAuth. Usa el USB en esta versión.",
+    "Enable Google Drive uploads below, choose the folder, and save.": "Activa el envío a Google Drive, elige la carpeta y guarda.",
+    "Select Sign in to Google. Then open the displayed address on a phone or computer and enter the code.": "Inicia sesión en Google. Abre la dirección en un teléfono u ordenador e introduce el código."
+  },
+  "fr": {
+    "Panel and PS5 language": "Langue du tableau de bord et de la PS5",
+    "Overview": "Vue d’ensemble",
+    "Backup USB": "USB de sauvegarde",
+    "Settings": "Paramètres",
+    "Restore": "Restaurer",
+    "Status": "État",
+    "Free": "Libre",
+    "Next pass": "Prochaine sauvegarde",
+    "Last result": "Dernier résultat",
+    "Settings file": "Fichier de paramètres",
+    "Back up now": "Sauvegarder maintenant",
+    "Mount point": "Point de montage",
+    "State": "État",
+    "Free / total": "Libre / total",
+    "Use selected partition": "Utiliser la partition sélectionnée",
+    "Account": "Compte",
+    "Sign in to Google": "Se connecter à Google",
+    "Sign out": "Se déconnecter",
+    "Upload backups to Google Drive": "Envoyer les sauvegardes à Google Drive",
+    "Google Drive folder name": "Nom du dossier Google Drive",
+    "Save Drive settings": "Enregistrer les paramètres Drive",
+    "Save settings": "Enregistrer les paramètres",
+    "Reload": "Recharger",
+    "Game saves": "Sauvegardes de jeux",
+    "Game": "Jeu",
+    "Save": "Sauvegarde",
+    "User": "Utilisateur",
+    "Version": "Version",
+    "Path": "Chemin",
+    "Files and folders": "Fichiers et dossiers",
+    "Download the backup from Google Drive": "Télécharger la sauvegarde depuis Google Drive",
+    "Log": "Journal",
+    "Delay between backup passes (seconds, 30–3600)": "Intervalle entre les sauvegardes (secondes, 30–3600)",
+    "Back up decrypted PS4 saves": "Sauvegarder les parties PS4 déchiffrées",
+    "Back up decrypted PS5 saves": "Sauvegarder les parties PS5 déchiffrées",
+    "Maximum combined save size per title (MB, 64–65536)": "Taille maximale des sauvegardes par jeu (Mo, 64–65536)",
+    "Daily snapshots to keep (0–10, 0 = off)": "Copies quotidiennes à conserver (0–10, 0 = désactivé)",
+    "Days to keep previous versions of game saves (0–30, 0 = off; versions are uploaded to Google Drive too)": "Jours de conservation des versions précédentes (0–30, 0 = désactivé). Elles sont aussi envoyées à Google Drive.",
+    "Files and folders to back up (one absolute path per line)": "Fichiers et dossiers à sauvegarder (un chemin absolu par ligne)",
+    "none": "aucun",
+    " (disconnected)": " (déconnecté)",
+    " of ": " sur ",
+    "in ": "dans ",
+    " (not created yet)": " (pas encore créé)",
+    "not available in this build": "indisponible dans cette version",
+    "signed in": "connecté",
+    "waiting for the code": "en attente du code",
+    "not signed in": "non connecté",
+    "Last upload: ": "Dernier envoi : ",
+    "up to date": "à jour",
+    "not mounted": "non montée",
+    "selected": "sélectionnée",
+    "marked (other id)": "marquée (autre identifiant)",
+    "has backup.conf": "contient backup.conf",
+    "available": "disponible",
+    "No USB mount points found": "Aucun volume USB trouvé",
+    "latest backup (": "dernière sauvegarde (",
+    "game running": "jeu en cours",
+    "no save slot on this console": "aucun emplacement de sauvegarde",
+    "ready": "prêt",
+    "No game saves in the backup": "Aucune sauvegarde de jeu dans la copie",
+    "not in the backup yet": "pas encore dans la sauvegarde",
+    "application running": "application ouverte",
+    "No files configured": "Aucun fichier configuré",
+    "Select a mounted partition first": "Sélectionnez d’abord une partition montée",
+    "running": "en cours",
+    "waiting": "en attente",
+    "paused": "en pause",
+    "backing up": "sauvegarde en cours",
+    "Console language saved.": "Langue de la console enregistrée.",
+    "Language saved in this browser only.": "Langue enregistrée uniquement dans ce navigateur.",
+    "Google Drive requires a build with OAuth credentials. Use USB backups with this build.": "Google Drive nécessite une version avec des identifiants OAuth. Utilisez l’USB avec cette version.",
+    "Enable Google Drive uploads below, choose the folder, and save.": "Activez l’envoi vers Google Drive, choisissez le dossier et enregistrez.",
+    "Select Sign in to Google. Then open the displayed address on a phone or computer and enter the code.": "Connectez-vous à Google. Ouvrez ensuite l’adresse sur un téléphone ou un ordinateur et saisissez le code."
+  }
+};
+  catalogs['pt-BR'] = translations;
+  function supported(code) {
+    return code === 'en' || Object.prototype.hasOwnProperty.call(catalogs, code);
+  }
+  var browserLanguage = (navigator.language || 'en').split('-')[0].toLowerCase();
+  var language = browserLanguage === 'pt' ? 'pt-BR' : supported(browserLanguage) ? browserLanguage : 'en';
   try {
     var savedLanguage = localStorage.getItem('ps5savesbackup.language');
-    if (savedLanguage === 'en' || savedLanguage === 'pt-BR') language = savedLanguage;
+    if (supported(savedLanguage)) language = savedLanguage;
   } catch (_) {}
   function t(text) {
-    return language === 'pt-BR' && Object.prototype.hasOwnProperty.call(translations, text) ? translations[text] : text;
+    var catalog = catalogs[language];
+    return catalog && Object.prototype.hasOwnProperty.call(catalog, text) ? catalog[text] : text;
   }
   function applyLanguage() {
     document.documentElement.lang = language;
     $('language').value = language;
     document.querySelectorAll('[data-pt]').forEach(function (el) {
       if (!el.hasAttribute('data-en')) el.setAttribute('data-en', el.textContent);
-      el.textContent = el.getAttribute(language === 'pt-BR' ? 'data-pt' : 'data-en');
+      el.textContent = language === 'pt-BR' ? el.getAttribute('data-pt') : t(el.getAttribute('data-en'));
     });
   }
   applyLanguage();
   var languageChanged = false;
   get('/api/language').then(function (result) {
-    if (!languageChanged && (result.language === 'en' || result.language === 'pt-BR')) {
+    if (!languageChanged && supported(result.language)) {
       language = result.language;
       applyLanguage();
     }
@@ -239,9 +413,9 @@
     var selected = language;
     post('/api/language', new URLSearchParams({ language: selected })).then(function (response) {
       if (!response.httpOk || response.language !== selected) throw new Error('Language was not saved');
-      if (language === selected) $('languageMessage').textContent = selected === 'pt-BR' ? 'Idioma do console salvo.' : 'Console language saved.';
+      if (language === selected) $('languageMessage').textContent = selected === 'pt-BR' ? 'Idioma do console salvo.' : t('Console language saved.');
     }).catch(function () {
-      if (language === selected) $('languageMessage').textContent = selected === 'pt-BR' ? 'Idioma salvo apenas neste navegador.' : 'Language saved in this browser only.';
+      if (language === selected) $('languageMessage').textContent = selected === 'pt-BR' ? 'Idioma salvo apenas neste navegador.' : t('Language saved in this browser only.');
     });
     Promise.all([status(), mounts(), gdrive(), restoreList()]).catch(function () {});
   });
@@ -304,10 +478,10 @@
       $('gdrive').disabled = !g.configured;
       $('gdrive_folder').disabled = !g.configured;
       var help = !g.configured
-        ? (language === 'pt-BR' ? 'O Google Drive exige uma compilação com credenciais OAuth. Nesta versão, faça backups no USB.' : 'Google Drive requires a build with OAuth credentials. Use USB backups with this build.')
+        ? (language === 'pt-BR' ? 'O Google Drive exige uma compilação com credenciais OAuth. Nesta versão, faça backups no USB.' : t('Google Drive requires a build with OAuth credentials. Use USB backups with this build.'))
         : g.connected
-          ? (language === 'pt-BR' ? 'Ative o envio ao Google Drive abaixo, escolha a pasta e salve.' : 'Enable Google Drive uploads below, choose the folder, and save.')
-          : (language === 'pt-BR' ? 'Selecione Entrar no Google. Depois, abra o endereço exibido no celular ou computador e digite o código.' : 'Select Sign in to Google. Then open the displayed address on a phone or computer and enter the code.');
+          ? (language === 'pt-BR' ? 'Ative o envio ao Google Drive abaixo, escolha a pasta e salve.' : t('Enable Google Drive uploads below, choose the folder, and save.'))
+          : (language === 'pt-BR' ? 'Selecione Entrar no Google. Depois, abra o endereço exibido no celular ou computador e digite o código.' : t('Select Sign in to Google. Then open the displayed address on a phone or computer and enter the code.'));
       $('driveHelp').textContent = help;
       $('gdCode').style.display = g.pending ? 'block' : 'none';
       if (g.pending) {

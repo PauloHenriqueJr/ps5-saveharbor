@@ -195,41 +195,47 @@ saved_language(void) {
   if(!read) return "";
   if(!strcmp(code, "pt-BR\n")) return "pt-BR";
   if(!strcmp(code, "en\n")) return "en";
+  if(!strcmp(code, "es\n")) return "es";
+  if(!strcmp(code, "fr\n")) return "fr";
   return "";
 }
 
 static const char *
 notification_format(const char *fmt) {
-  if(strcmp(saved_language(), "pt-BR")) return fmt;
-  static const struct { const char *en; const char *pt; } messages[] = {
-    {"Backing up, don't unplug the USB", "Backup em andamento. Mantenha o USB conectado."},
-    {"File skipped: too large.", "Arquivo ignorado por exceder o limite de tamanho."},
-    {"Save backup paused: cleanup failed.", "Backup pausado. Falha na limpeza dos arquivos temporários."},
-    {"Game saves skipped: size limit exceeded.", "Saves ignorados por excederem o limite de tamanho."},
-    {"Game saves skipped: not enough console storage.", "Saves ignorados por falta de espaço no console."},
-    {"Game saves skipped: not enough USB space.", "Saves ignorados por falta de espaço no USB."},
-    {"Old daily snapshot removed.", "Cópia diária antiga removida."},
-    {"Daily snapshot skipped: not enough USB space.", "Cópia diária ignorada por falta de espaço no USB."},
-    {"Daily snapshot could not be saved.", "Não foi possível gravar a cópia diária."},
-    {"Daily snapshot saved.", "Cópia diária salva."},
-    {"Backup incomplete (%u failed).", "Backup incompleto (%u falhas)."},
-    {"Backup complete (%s).", "Backup concluído (%s)."},
-    {"Daily snapshots enabled (%d kept).", "Cópias diárias ativadas (%d mantidas)."},
-    {"Backup could not start: instance lock unavailable.", "Não foi possível iniciar. O serviço de backup está ocupado."},
-    {"Backup could not start: not enough memory.", "Não foi possível iniciar o backup por falta de memória."},
-    {"%s %s started (settings page unavailable).", "%s %s iniciado. Painel indisponível."},
-    {"%s %s started. Settings: %s", "%s %s iniciado. Painel: %s"},
-    {"Previous backup instance stopped.", "Instância anterior do backup encerrada."},
-    {"USB %s unavailable: backup paused.", "USB %s indisponível. Backup pausado."},
-    {"USB %s is back: backup resumed.", "USB %s reconectado. Backup retomado."},
-    {"Restore failed: %s", "Falha na restauração: %s"},
-    {"Google Drive connected.", "Google Drive conectado."},
-    {"Google Drive upload failed: %s", "Falha no envio ao Google Drive: %s"},
-    {"Uploading %u file(s) to Google Drive...", "Enviando %u arquivo(s) ao Google Drive..."},
-    {"Google Drive backup complete (%s).", "Backup no Google Drive concluído (%s)."},
+  const char *language = saved_language();
+  if(!*language || !strcmp(language, "en")) return fmt;
+  static const struct { const char *en; const char *pt; const char *es; const char *fr; } messages[] = {
+    {"Backing up, don't unplug the USB", "Backup em andamento. Mantenha o USB conectado.", "Copia en curso. Mantén el USB conectado.", "Sauvegarde en cours. Laissez le périphérique USB connecté."},
+    {"File skipped: too large.", "Arquivo ignorado por exceder o limite de tamanho.", "Archivo omitido por superar el límite de tamaño.", "Fichier ignoré car il dépasse la taille maximale."},
+    {"Save backup paused: cleanup failed.", "Backup pausado. Falha na limpeza dos arquivos temporários.", "Copia en pausa. Error al limpiar los archivos temporales.", "Sauvegarde en pause. Échec du nettoyage des fichiers temporaires."},
+    {"Game saves skipped: size limit exceeded.", "Saves ignorados por excederem o limite de tamanho.", "Partidas omitidas por superar el límite de tamaño.", "Sauvegardes ignorées car elles dépassent la taille maximale."},
+    {"Game saves skipped: not enough console storage.", "Saves ignorados por falta de espaço no console.", "Partidas omitidas por falta de espacio en la consola.", "Sauvegardes ignorées faute d’espace sur la console."},
+    {"Game saves skipped: not enough USB space.", "Saves ignorados por falta de espaço no USB.", "Partidas omitidas por falta de espacio en el USB.", "Sauvegardes ignorées faute d’espace sur le périphérique USB."},
+    {"Old daily snapshot removed.", "Cópia diária antiga removida.", "Copia diaria antigua eliminada.", "Ancienne copie quotidienne supprimée."},
+    {"Daily snapshot skipped: not enough USB space.", "Cópia diária ignorada por falta de espaço no USB.", "Copia diaria omitida por falta de espacio en el USB.", "Copie quotidienne ignorée faute d’espace sur le périphérique USB."},
+    {"Daily snapshot could not be saved.", "Não foi possível gravar a cópia diária.", "No se pudo guardar la copia diaria.", "Impossible d’enregistrer la copie quotidienne."},
+    {"Daily snapshot saved.", "Cópia diária salva.", "Copia diaria guardada.", "Copie quotidienne enregistrée."},
+    {"Backup incomplete (%u failed).", "Backup incompleto (%u falhas).", "Copia incompleta (%u errores).", "Sauvegarde incomplète (%u échecs)."},
+    {"Backup complete (%s).", "Backup concluído (%s).", "Copia completada (%s).", "Sauvegarde terminée (%s)."},
+    {"Daily snapshots enabled (%d kept).", "Cópias diárias ativadas (%d mantidas).", "Copias diarias activadas (%d conservadas).", "Copies quotidiennes activées (%d conservées)."},
+    {"Backup could not start: instance lock unavailable.", "Não foi possível iniciar. O serviço de backup está ocupado.", "No se pudo iniciar. El servicio está ocupado.", "Démarrage impossible. Le service est occupé."},
+    {"Backup could not start: not enough memory.", "Não foi possível iniciar o backup por falta de memória.", "No se pudo iniciar la copia por falta de memoria.", "Impossible de démarrer la sauvegarde faute de mémoire."},
+    {"%s %s started (settings page unavailable).", "%s %s iniciado. Painel indisponível.", "%s %s iniciado. Panel no disponible.", "%s %s démarré. Tableau de bord indisponible."},
+    {"%s %s started. Settings: %s", "%s %s iniciado. Painel: %s", "%s %s iniciado. Panel: %s", "%s %s démarré. Tableau de bord : %s"},
+    {"Previous backup instance stopped.", "Instância anterior do backup encerrada.", "Instancia anterior finalizada.", "Instance précédente arrêtée."},
+    {"USB %s unavailable: backup paused.", "USB %s indisponível. Backup pausado.", "USB %s no disponible. Copia en pausa.", "USB %s indisponible. Sauvegarde en pause."},
+    {"USB %s is back: backup resumed.", "USB %s reconectado. Backup retomado.", "USB %s conectado. Copia reanudada.", "USB %s reconnecté. Sauvegarde reprise."},
+    {"Restore failed: %s", "Falha na restauração: %s", "Error al restaurar: %s", "Échec de la restauration : %s"},
+    {"Google Drive connected.", "Google Drive conectado.", "Google Drive conectado.", "Google Drive connecté."},
+    {"Google Drive upload failed: %s", "Falha no envio ao Google Drive: %s", "Error al enviar a Google Drive: %s", "Échec de l’envoi vers Google Drive : %s"},
+    {"Uploading %u file(s) to Google Drive...", "Enviando %u arquivo(s) ao Google Drive...", "Enviando %u archivo(s) a Google Drive...", "Envoi de %u fichier(s) vers Google Drive…"},
+    {"Google Drive backup complete (%s).", "Backup no Google Drive concluído (%s).", "Copia completada en Google Drive (%s).", "Sauvegarde Google Drive terminée (%s)."},
   };
   for(size_t i = 0; i < sizeof messages / sizeof messages[0]; i++) {
-    if(!strcmp(fmt, messages[i].en)) return messages[i].pt;
+    if(strcmp(fmt, messages[i].en)) continue;
+    if(!strcmp(language, "es")) return messages[i].es;
+    if(!strcmp(language, "fr")) return messages[i].fr;
+    return messages[i].pt;
   }
   return fmt;
 }
