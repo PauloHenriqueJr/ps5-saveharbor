@@ -679,7 +679,7 @@ resolve_game_name(const char *title, char *out, size_t len) {
       if(buf) {
         size_t n = fread(buf, 1, 65535, f);
         buf[n] = 0;
-        if(json_str(buf, "titleName", out, len) && out[0]) {
+        if(json_get_string(buf, "titleName", out, len) && out[0]) {
           free(buf);
           fclose(f);
           return;
