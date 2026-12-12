@@ -60,7 +60,15 @@ check "language: Portuguese selected" "has \"\$locale_response\" 'pt-BR'"
 check "language: persisted for the console" "[ \"\$(cat '$DATA/language.txt')\" = 'pt-BR' ]"
 invalid_code=$(curl -s -o /dev/null -w '%{http_code}' -d 'language=invalid' "$URL/api/language")
 check "language: unsupported language rejected" "[ '$invalid_code' = 400 ]"
-curl -fsS -d 'language=en' "$URL/api/language" >/dev/null
+for locale in es fr en; do
+  curl -fsS -d "language=$locale" "$URL/api/language" >/dev/null
+  if curl -fsS "$URL/api/language" | grep -q "$locale" && [ "$(cat "$DATA/language.txt")" = "$locale" ]; then
+    ok "console and API agree on $locale"
+  else
+    bad "language mismatch $locale"
+  fi
+done
+
 
 echo "== Scenario: saving settings migrates to the internal file and marks the USB"
 r=$(curl -s -X POST "$URL/api/config" --data-urlencode "interval=2" --data-urlencode "max_mb=1024" \

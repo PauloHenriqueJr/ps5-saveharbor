@@ -175,7 +175,7 @@ int sceNotificationSend(int user_id, bool is_logged, const char *payload);
 #define NOTIFICATION_ICON_PATH NOTIFICATION_ICON_DIR "/saveharbor.png"
 
 #define APP_NAME    "SaveHarbor"
-#define APP_VERSION "v0.1.0"
+#define APP_VERSION "v0.2.0"
 
 static int mkdir_p(const char *path);
 
