@@ -1,0 +1,23 @@
+{
+  "icons_url": "https://raw.githubusercontent.com/PauloHenriqueJr/ps5-saveharbor/main/payload_icons.json",
+  "payloads": [
+    {
+      "id": "saveharbor",
+      "name": "SaveHarbor",
+      "filename": "SaveHarbor_v0.2.2.elf",
+      "url": "https://github.com/PauloHenriqueJr/ps5-saveharbor/releases/download/v0.2.2/SaveHarbor_v0.2.2.elf",
+      "source": "https://github.com/PauloHenriqueJr/ps5-saveharbor",
+      "source_direct": "https://github.com/PauloHenriqueJr/ps5-saveharbor/releases/download/v0.2.2/SaveHarbor_v0.2.2.elf",
+      "description": "Backup automático e restauração de saves de PS4 e PS5 com painel web na porta 9056 e atalho na aba Mídia.",
+      "last_update": "2026-12-12",
+      "added": "2026-12-12T00:00:00Z",
+      "version": "v0.2.2",
+      "category": "Utilities",
+      "group": "Utilities",
+      "checksum": "91763a4251280b9b4e6a4819cf881be98675d11c412505086450cbdce05d98fa",
+      "author": "PauloHenriqueJr",
+      "port": 9056,
+      "icon_key": "2b7045f0ba6bf374ddfc98af691924be919e826b8ad690eb5e14bef29dd57802"
+    }
+  ]
+}
