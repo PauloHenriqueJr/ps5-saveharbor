@@ -3,6 +3,7 @@
 SaveHarbor é um fork independente do [PS5SavesBackup de Sabissimo](https://github.com/Sabissimo/PS5SavesBackup), baseado no PS5Save de heni0xyz. Mantém a licença GPL-3.0 e a compatibilidade com os backups e a configuração existentes.
 
 - Painel web em português, inglês, espanhol e francês. O idioma escolhido é salvo no console para as notificações. Logs técnicos e mensagens do sistema podem continuar em inglês.
+- Em **Configurações**, ative a abertura automática do painel no navegador do PS5 e salve. A preferência vale a partir da próxima execução. Sem configuração inicial, o painel já tenta abrir sozinho.
 - **Controle e sons** usa um controle conectado ao dispositivo do navegador quando a Gamepad API está disponível. A opção pode ficar indisponível via HTTP na rede local. O painel não captura o controle do PS5. Para digitar, use o teclado.
 - Para testar a interface com dados simulados, execute `node tests/dashboard.cjs` com Playwright e Chrome instalados.
 - Seleção da partição USB pelo painel. O marcador existente continua sendo reconhecido.

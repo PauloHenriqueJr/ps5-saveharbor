@@ -173,6 +173,7 @@
   <section id="settings">
     <h2><span data-pt="Configurações">Settings</span></h2>
     <form id="form">
+      <div class="check"><input type="checkbox" id="open_panel" name="open_panel"><label for="open_panel" style="margin:0" data-pt="Abrir o painel no navegador do PS5 ao iniciar o SaveHarbor">Open the PS5 browser when SaveHarbor starts</label></div>
       <label for="interval"><span data-pt="Intervalo entre backups (segundos, 30–3600)">Delay between backup passes (seconds, 30–3600)</span></label>
       <input type="number" id="interval" name="interval" min="30" max="3600" required>
       <div class="check"><input type="checkbox" id="ps4" name="ps4"><label for="ps4" style="margin:0"><span data-pt="Fazer backup dos saves descriptografados do PS4">Back up decrypted PS4 saves</span></label></div>
@@ -416,6 +417,19 @@
     ['Browser gamepad · ↑ ↓ move · ← → change selection · × confirm · ○ return to tabs · L1 / R1 switch tabs','Controle do navegador','Mando del navegador · ↑ ↓ mover · ← → cambiar · × aceptar · ○ volver · L1 / R1 pestañas','Manette du navigateur · ↑ ↓ naviguer · ← → changer · × valider · ○ retour · L1 / R1 onglets'],
     ['No backup USB configured: open the settings page.','Escolha uma unidade USB para iniciar.','Elige una unidad USB para empezar.','Choisissez un support USB pour commencer.'],
     ['Backup USB unavailable','USB de backup indisponível','USB no disponible','Support USB indisponible'],
+    ['Open the PS5 browser when SaveHarbor starts','Abrir o painel ao iniciar','Abrir el navegador de PS5 al iniciar SaveHarbor','Ouvrir le navigateur PS5 au démarrage de SaveHarbor'],
+    ['uploading','enviando','subiendo','envoi en cours'],
+    ['restoring','restaurando','restaurando','restauration'],
+    ['Backup complete','Backup concluído','Copia completada','Sauvegarde terminée'],
+    ['Backup incomplete','Backup incompleto','Copia incompleta','Sauvegarde incomplète'],
+    ['Up to date','Em dia','Al día','À jour'],
+    ['Protected titles queued','Jogos protegidos na fila','Juegos protegidos en cola','Jeux protégés en attente'],
+    [' files unchanged',' arquivos sem alterações',' archivos sin cambios',' fichiers inchangés'],
+    [' failed, ',' falhas, ',' errores, ',' échecs, '],
+    [' copied)',' copiados)',' copiados)',' copiés)'],
+    ['starting','iniciando','iniciando','démarrage'],
+    ['The selected backup USB is not connected.','Conecte o USB de backup selecionado.','Conecta el USB seleccionado.','Branchez le support USB sélectionné.'],
+    ['No backup USB selected: open the settings page.','Escolha uma unidade USB para iniciar.','Elige una unidad USB para empezar.','Choisissez un support USB pour commencer.'],
     ['free','livre','libre','libre'],
     ['Choose USB drive','Escolher unidade USB','Elegir unidad USB','Choisir un support USB'],
     ['Connection lost. Retrying…','Conexão perdida. Tentando novamente…','Sin conexión. Reintentando…','Connexion perdue. Nouvelle tentative…'],
@@ -518,7 +532,7 @@
       $('offline').hidden = true;
       var ready = !!s.dest_internal || (!!s.usb_root && !s.usb_lost);
       $('setupUsb').hidden = ready;
-      $('backupNow').disabled = requesting || !ready || s.state === 'backing up';
+      $('backupNow').disabled = requesting || !ready || s.state !== 'running';
       $('capacity').hidden = !ready || !(s.usb_total > 0);
       if (!$('capacity').hidden) {
         var percent = Math.min(100, Math.max(0, Math.round(s.usb_free*100/s.usb_total))) + '%';
@@ -531,7 +545,7 @@
       $('usb').textContent = s.usb_root ? s.usb_root + (s.usb_lost ? t(' (disconnected)') : '') : t('none');
       $('free').textContent = s.usb_root && !s.usb_lost ? fmtBytes(s.usb_free) + t(' of ') + fmtBytes(s.usb_total) : '-';
       $('next').textContent = s.next_in >= 0 ? t('in ') + s.next_in + ' s' : '-';
-      $('result').textContent = s.result ? s.result + ' (' + fmtAge(s.result_age) + ')' : '-';
+      $('result').textContent = s.result ? s.result.replace(/^(Backup complete|Backup incomplete|Up to date|Protected titles queued)| files unchanged| failed, | copied\)/g,t) + ' (' + fmtAge(s.result_age) + ')' : '-';
       $('conf').textContent = s.conf_path ? s.conf_path + (s.legacy ? ' (legacy, on the USB; saving moves it to ' + s.settings_path + ')' : '') : s.settings_path + t(' (not created yet)');
       if (s.dest_internal) {
         $('usb').textContent = t('none (backup kept on internal storage for Google Drive)');
@@ -599,6 +613,7 @@
   function config() {
     return get('/api/config').then(function (c) {
       loaded = true; $('save').disabled = $('saveDrive').disabled = false;
+      $('open_panel').checked = !!c.open_panel;
       $('interval').value = c.interval; $('ps4').checked = c.ps4; $('ps5').checked = c.ps5;
       $('max_mb').value = c.max_mb; $('daily').value = c.daily; $('history_days').value = c.history_days; $('paths').value = c.paths.join('\n');
       $('uploadEnabled').checked = c.gdrive; $('gdrive_folder').value = c.gdrive_folder;
@@ -681,6 +696,7 @@
       // The API expects a complete configuration. Preserve the other tab's persisted values.
       if (drive) {
         ['interval','max_mb','daily','history_days'].forEach(function(k){p.set(k,c[k]);});
+        if (c.open_panel) p.set('open_panel','on');
         if (c.ps4) p.set('ps4','on');
         if (c.ps5) p.set('ps5','on');
         p.set('paths',c.paths.join('\n'));

@@ -861,7 +861,8 @@ job_run(void) {
     notify("Restore failed: %s", err);
   } else {
     logq("Restore done: %s", job.result);
-    notify("%s", job.result);
+    if(kind == JOB_GDRIVE_DOWNLOAD) notify("Download complete.");
+    else notify("Restore complete.");
   }
 }
 

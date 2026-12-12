@@ -72,7 +72,7 @@ done
 
 echo "== Scenario: saving settings migrates to the internal file and marks the USB"
 r=$(curl -s -X POST "$URL/api/config" --data-urlencode "interval=2" --data-urlencode "max_mb=1024" \
-    --data-urlencode "daily=1" --data-urlencode "history_days=3" --data "ps5=on" --data-urlencode "paths=$T/src/
+    --data-urlencode "daily=1" --data-urlencode "history_days=3" --data "open_panel=on" --data "ps5=on" --data-urlencode "paths=$T/src/
 # comment
 $T/src/a.txt")
 check "save accepted" "has \"\$r\" 'Settings saved'"
@@ -130,6 +130,7 @@ start
 wait_log "Selected USB: $T/mnt/usb0"
 assert_log "Checking $T/mnt/usb0/PS5SavesBackup.id ... FOUND"
 assert_log "Starting backup service..."
+assert_log "Would open http://"
 cleanup
 
 echo "== Scenario: unconfigured console"

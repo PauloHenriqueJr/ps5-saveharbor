@@ -553,6 +553,7 @@ api_config_get(int c) {
   jw_field_num(&w, "daily", s->daily, 1);
   jw_field_num(&w, "history_days", s->history_days, 1);
   jw_field_str(&w, "usb_id", s->usb_id, 1);
+  jw_field_bool(&w, "open_panel", s->open_panel, 1);
   jw_field_bool(&w, "gdrive", s->gdrive, 1);
   jw_field_str(&w, "gdrive_folder", s->gdrive_folder, 1);
   jw_raw(&w, ",\"paths\":[");

@@ -205,6 +205,12 @@ notification_format(const char *fmt) {
   const char *language = saved_language();
   if(!*language || !strcmp(language, "en")) return fmt;
   static const struct { const char *en; const char *pt; const char *es; const char *fr; } messages[] = {
+    {"No backup USB configured: open the settings page.", "Escolha o USB de backup no painel.", "Elige el USB de copia en el panel.", "Choisissez le support USB dans le tableau de bord."},
+    {"No backup USB selected: open the settings page.", "Escolha o USB de backup no painel.", "Elige el USB de copia en el panel.", "Choisissez le support USB dans le tableau de bord."},
+    {"The selected backup USB is not connected.", "Conecte o USB de backup selecionado.", "Conecta el USB seleccionado.", "Branchez le support USB sélectionné."},
+    {"Cannot create the backup folder on internal storage.", "Falha ao criar a pasta de backup no console.", "Error al crear la carpeta en la consola.", "Impossible de créer le dossier sur la console."},
+    {"Not enough memory.", "Memória insuficiente.", "Memoria insuficiente.", "Mémoire insuffisante."},
+    {"Backup USB %s is not writable.", "Não foi possível gravar em %s.", "No se puede escribir en %s.", "Impossible d’écrire sur %s."},
     {"Backing up, don't unplug the USB", "Backup em andamento. Mantenha o USB conectado.", "Copia en curso. Mantén el USB conectado.", "Sauvegarde en cours. Laissez le périphérique USB connecté."},
     {"File skipped: too large.", "Arquivo ignorado por exceder o limite de tamanho.", "Archivo omitido por superar el límite de tamaño.", "Fichier ignoré car il dépasse la taille maximale."},
     {"Save backup paused: cleanup failed.", "Backup pausado. Falha na limpeza dos arquivos temporários.", "Copia en pausa. Error al limpiar los archivos temporales.", "Sauvegarde en pause. Échec du nettoyage des fichiers temporaires."},
@@ -225,6 +231,10 @@ notification_format(const char *fmt) {
     {"Previous backup instance stopped.", "Instância anterior do backup encerrada.", "Instancia anterior finalizada.", "Instance précédente arrêtée."},
     {"USB %s unavailable: backup paused.", "USB %s indisponível. Backup pausado.", "USB %s no disponible. Copia en pausa.", "USB %s indisponible. Sauvegarde en pause."},
     {"USB %s is back: backup resumed.", "USB %s reconectado. Backup retomado.", "USB %s conectado. Copia reanudada.", "USB %s reconnecté. Sauvegarde reprise."},
+    {"Backing up... (%u%%)", "Fazendo backup… (%u%%)", "Creando copia… (%u%%)", "Sauvegarde… (%u%%)"},
+    {"Save backup postponed (%s).", "Backup do save adiado (%s).", "Copia aplazada (%s).", "Sauvegarde reportée (%s)."},
+    {"Restore complete.", "Restauração concluída.", "Restauración completada.", "Restauration terminée."},
+    {"Download complete.", "Download concluído.", "Descarga completada.", "Téléchargement terminé."},
     {"Restore failed: %s", "Falha na restauração: %s", "Error al restaurar: %s", "Échec de la restauration : %s"},
     {"Google Drive connected.", "Google Drive conectado.", "Google Drive conectado.", "Google Drive connecté."},
     {"Google Drive upload failed: %s", "Falha no envio ao Google Drive: %s", "Error al enviar a Google Drive: %s", "Échec de l’envoi vers Google Drive : %s"},
@@ -2764,12 +2774,21 @@ main(void) {
     return EXIT_FAILURE;
   }
 
+  int opened = 0;
   web_url(url, sizeof url);
   if(web_start()) {
+    opened = 1; /* Never launch a different service on a busy port. */
     logq("Settings page unavailable: port %d is busy", WEB_PORT);
     notify("%s %s started (settings page unavailable).", APP_NAME, APP_VERSION);
   } else {
     logq("Settings page: %s", url);
+    settings_t *startup = settings_new();
+    if(startup) {
+      settings_load(DATA_CONF, startup);
+      opened = startup->open_panel;
+      settings_free(startup);
+      if(opened) web_open_browser(url);
+    }
     notify("%s %s started. Settings: %s", APP_NAME, APP_VERSION, url);
   }
   ui_set_state("starting", "");
@@ -2785,10 +2804,12 @@ main(void) {
         due = now_seconds();
       } else {
         if(strcmp(why, last_why)) {
-          notify("%s", why);
+          if(!strncmp(why, "Backup USB ", 11) && strstr(why, " is not writable."))
+            notify("Backup USB %s is not writable.", g_usb_root);
+          else
+            notify("%s", notification_format(why));
           snprintf(last_why, sizeof last_why, "%s", why);
           if(!g_legacy || !g_usb_root[0]) {
-            static int opened;
             struct stat st;
             /* first run without any configuration: show the page right away */
             if(!opened && stat(DATA_CONF, &st)) {

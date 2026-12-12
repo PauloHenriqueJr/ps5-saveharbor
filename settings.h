@@ -21,6 +21,7 @@ typedef struct settings {
   int  daily;
   int  history_days;
   char usb_id[USB_ID_LEN + 1];
+  int  open_panel;
   int  gdrive;
   char gdrive_folder[256];
   int  npaths;
@@ -37,6 +38,7 @@ settings_defaults(settings_t *s) {
   s->daily = 0;
   s->history_days = DEF_HISTORY_DAYS;
   s->usb_id[0] = 0;
+  s->open_panel = 0;
   s->gdrive = 0;
   snprintf(s->gdrive_folder, sizeof s->gdrive_folder, "%s", GDRIVE_DEFAULT_FOLDER);
   s->npaths = 0;
@@ -109,6 +111,8 @@ settings_line(settings_t *s, char *line) {
     parse_bool(value, &s->ps5);
   } else if((value = config_value(line, "usb_id", "usb_id"))) {
     if(usb_id_valid(value)) snprintf(s->usb_id, sizeof s->usb_id, "%s", value);
+  } else if((value = config_value(line, "open_panel", "open_panel"))) {
+    parse_bool(value, &s->open_panel);
   } else if((value = config_value(line, "gdrive_enabled", "gdrive_enabled"))) {
     parse_bool(value, &s->gdrive);
   } else if((value = config_value(line, "gdrive_folder", "gdrive_folder"))) {
@@ -183,6 +187,8 @@ settings_save(const char *path, const settings_t *s) {
     "# Id of the backup USB partition (content of its %s file); pick it on the settings page\n"
     "usb_id=%s\n"
     "\n"
+    "# Open the console browser when SaveHarbor starts\n"
+    "open_panel=%s\n\n"
     "# Upload the backup to Google Drive (false, true); sign in on the settings page\n"
     "gdrive_enabled=%s\n"
     "\n"
@@ -193,7 +199,7 @@ settings_save(const char *path, const settings_t *s) {
     MIN_INTERVAL, MAX_INTERVAL, s->interval,
     s->ps4 ? "true" : "false", s->ps5 ? "true" : "false",
     s->max_mb, MAX_DAILY, s->daily, MAX_HISTORY_DAYS, s->history_days, MARKER_NAME, s->usb_id,
-    s->gdrive ? "true" : "false", s->gdrive_folder) > 0;
+    s->open_panel ? "true" : "false", s->gdrive ? "true" : "false", s->gdrive_folder) > 0;
   for(int i = 0; i < s->npaths && ok; i++) {
     ok = fprintf(f, "%s\n", s->paths[i]) > 0;
   }
@@ -321,6 +327,7 @@ settings_from_form(const char *body, settings_t *s, char *err, size_t len) {
   s->history_days = (int)v;
   s->ps4 = form_flag(body, "ps4");
   s->ps5 = form_flag(body, "ps5");
+  s->open_panel = form_flag(body, "open_panel");
   s->gdrive = form_flag(body, "gdrive");
   if(form_get(body, "gdrive_folder", s->gdrive_folder, sizeof s->gdrive_folder)) {
     char *p = s->gdrive_folder;
