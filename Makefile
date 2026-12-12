@@ -20,10 +20,10 @@ GDRIVE_CLIENT_ID     ?=
 GDRIVE_CLIENT_SECRET ?=
 CREDENTIAL_FLAGS := -DGDRIVE_CLIENT_ID='"$(GDRIVE_CLIENT_ID)"' -DGDRIVE_CLIENT_SECRET='"$(GDRIVE_CLIENT_SECRET)"'
 CFLAGS += $(CREDENTIAL_FLAGS)
-LDLIBS := -lSceFsInternalForVsh -lSceNotification -lSceAppInstUtil -lSceSystemService -lSceUserService \
+LDLIBS := -lSceFsInternalForVsh -lSceNotification -lSceSystemService -lSceUserService \
           -lSceNet -lSceSsl -lSceHttp2 -lpthread
 
-HEADERS := media.h notification_icon.h backup_progress.h title_activity.h change_index.h \
+HEADERS := notification_icon.h backup_progress.h title_activity.h change_index.h \
            usb_storage.h settings.h http_client.h gdrive.h web_ui.h restore.h web_page.h
 
 all: $(ELF)
