@@ -47,6 +47,15 @@ if timeout 8 "$BIN" >"$T/reopen.log" 2>&1 &&
 else
   bad "second launch failed to preserve the active service"
 fi
+if curl -fsS "$URL/api/language" | grep -q pt-BR; then ok "Portuguese default"; else bad "default language"; fi
+media="$DATA/test-app/SVHB00001/sce_sys"
+if cmp notification.png "$media/icon0.png" && python3 - "$media/param.json" "$PORT" <<'PYMEDIA'
+import sys,json
+with open(sys.argv[1]) as f: m=json.load(f)
+assert m['titleId']=='SVHB00001' and m['applicationCategoryType']==65536
+assert m['deeplinkUri']=='http://127.0.0.1:'+sys.argv[2]+'/'
+PYMEDIA
+then ok "Media icon and link"; else bad "Media shortcut"; fi
 page=$(curl -s "$URL/")
 check "page served" "has \"\$page\" '<title>SaveHarbor</title>'"
 st=$(curl -s "$URL/api/status")
@@ -138,6 +147,7 @@ wait_log "Selected USB: $T/mnt/usb0"
 assert_log "Checking $T/mnt/usb0/PS5SavesBackup.id ... FOUND"
 assert_log "Starting backup service..."
 assert_log "Would open http://"
+assert_log "Media: SVHB00001 already exists"
 cleanup
 
 echo "== Scenario: unconfigured console"

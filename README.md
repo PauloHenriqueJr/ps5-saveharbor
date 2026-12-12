@@ -3,6 +3,7 @@
 SaveHarbor é um fork independente do [PS5SavesBackup de Sabissimo](https://github.com/Sabissimo/PS5SavesBackup), baseado no PS5Save de heni0xyz. Mantém a licença GPL-3.0 e a compatibilidade com os backups e a configuração existentes.
 
 - Painel web em português, inglês, espanhol e francês. O idioma escolhido é salvo no console para as notificações. Logs técnicos e mensagens do sistema podem continuar em inglês.
+- A partir da v0.2.1, ao iniciar o servidor o ELF tenta registrar **SaveHarbor** em **Mídia** (SVHB00001). O atalho abre o painel local enquanto o serviço estiver ativo. Ele permanece instalado após encerrar o serviço. A primeira inicialização usa português do Brasil.
 - Execute o ELF novamente para reabrir o painel no navegador do PS5 enquanto o serviço continua ativo. Para atualizar o ELF, encerre a versão anterior primeiro.
 - Em **Configurações**, ative a abertura automática do painel no navegador do PS5 e salve. A preferência vale a partir da próxima execução. Sem configuração inicial, o painel já tenta abrir sozinho.
 - **Controle e sons** usa um controle conectado ao dispositivo do navegador quando a Gamepad API está disponível. A opção pode ficar indisponível via HTTP na rede local. O painel não captura o controle do PS5. Para digitar, use o teclado.

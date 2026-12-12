@@ -174,7 +174,7 @@ int sceNotificationSend(int user_id, bool is_logged, const char *payload);
 #define NOTIFICATION_ICON_PATH NOTIFICATION_ICON_DIR "/saveharbor.png"
 
 #define APP_NAME    "SaveHarbor"
-#define APP_VERSION "v0.2.0"
+#define APP_VERSION "v0.2.1"
 
 static int mkdir_p(const char *path);
 
@@ -188,15 +188,15 @@ static const char *
 saved_language(void) {
   char code[16];
   FILE *f = fopen(LANGUAGE_FILE, "r");
-  if(!f) return "";
+  if(!f) return "pt-BR";
   int read = fgets(code, sizeof code, f) != NULL;
   fclose(f);
-  if(!read) return "";
+  if(!read) return "pt-BR";
   if(!strcmp(code, "pt-BR\n")) return "pt-BR";
   if(!strcmp(code, "en\n")) return "en";
   if(!strcmp(code, "es\n")) return "es";
   if(!strcmp(code, "fr\n")) return "fr";
-  return "";
+  return "pt-BR";
 }
 
 static const char *
@@ -433,7 +433,7 @@ build_notification_payload(const char *message, const char *created_at,
         "\"icon\":{\"type\":\"Url\",\"parameters\":{"
           "\"url\":\"" NOTIFICATION_ICON_PATH "\"}},"
         "\"message\":{\"body\":\"%s\"},"
-        "\"subMessage\":{\"body\":\"" APP_NAME " | Version %s\"}}},"
+        "\"subMessage\":{\"body\":\"" APP_NAME " | %s\"}}},"
       "\"createdDateTime\":\"%s\",\"localNotificationId\":\"%s\"}",
     escaped, APP_VERSION, created_at, id);
   free(escaped);
@@ -452,7 +452,7 @@ notify_v(const char *fmt, va_list ap) {
   struct tm utc;
 
   vsnprintf(message, sizeof message, fmt, ap);
-  logq("%s", message);
+
 
   if(!prepare_notification_icon()) {
     logq("Rich notification not sent: icon installation failed (%s)",
@@ -493,6 +493,12 @@ notify(const char *fmt, ...) {
   va_list ap;
   pthread_mutex_lock(&mutex);
   va_start(ap, fmt);
+  va_list diagnostic;
+  va_copy(diagnostic, ap);
+  char line[2048];
+  vsnprintf(line, sizeof line, fmt, diagnostic);
+  va_end(diagnostic);
+  logq("%s", line);
   notify_v(notification_format(fmt), ap);
   va_end(ap);
   pthread_mutex_unlock(&mutex);
@@ -2604,6 +2610,7 @@ wait_until(double due, int lock) {
 #include "settings.h"
 #include "gdrive.h"
 #include "web_ui.h"
+#include "media.h"
 #include "restore.h"
 
 
@@ -2758,6 +2765,7 @@ main(void) {
     notify("%s %s started (settings page unavailable).", APP_NAME, APP_VERSION);
   } else {
     logq("Settings page: %s", url);
+    media_install();
     settings_t *startup = settings_new();
     if(startup) {
       settings_load(DATA_CONF, startup);
@@ -2780,6 +2788,7 @@ main(void) {
         due = now_seconds();
       } else {
         if(strcmp(why, last_why)) {
+          logq("Waiting: %s", why);
           if(!strncmp(why, "Backup USB ", 11) && strstr(why, " is not writable."))
             notify("Backup USB %s is not writable.", g_usb_root);
           else
